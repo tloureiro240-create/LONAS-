@@ -45,7 +45,7 @@ main{max-width:980px}.round-banner{text-align:center;border-radius:18px;padding:
 <p id="error" role="alert"></p>
 </main>
 <script>
-let s=null,key=localStorage.getItem('lonasKey'),code=localStorage.getItem('lonasCode'),busy=false,tab='create',draftName='',draftCode='';
+let s=null,key=localStorage.getItem('lonasKey'),code=localStorage.getItem('lonasCode'),busy=false,tab='create',draftName=localStorage.getItem('lonasName')||'',draftCode='';
 let lastEffect='',history=JSON.parse(localStorage.getItem('lonasHistory')||'[]');
 function clearSession(){localStorage.removeItem('lonasKey');localStorage.removeItem('lonasCode')}
 let soundContext;
@@ -64,7 +64,7 @@ busy=true;
 try{
 const a={action,value,key,code};
 if(action==='create'||action==='join'){
-a.name=document.querySelector('#name')?.value||'';
+a.name=(document.querySelector('#name')?.value||'').trim();if(a.name){draftName=a.name;localStorage.setItem('lonasName',a.name)}
 a.code=(document.querySelector('#code')?.value||'').trim().toUpperCase()
 }
 const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});
@@ -106,7 +106,7 @@ if(!s){
 app.innerHTML=`<div class="home"><div class="home-intro"><div class="home-coins" aria-hidden="true"><svg viewBox="0 0 300 110" width="260" height="110"><g><circle cx="88" cy="57" r="44" fill="#91601f" stroke="#f4d184" stroke-width="3"/><circle cx="88" cy="51" r="43" fill="#d5a84c" stroke="#ffe19a" stroke-width="3"/><circle cx="88" cy="51" r="34" fill="none" stroke="#9e702c" stroke-width="3"/><text x="88" y="66" font-size="40" font-weight="bold" text-anchor="middle" fill="#78501e">L</text></g><g><circle cx="150" cy="57" r="44" fill="#91601f" stroke="#f4d184" stroke-width="3"/><circle cx="150" cy="51" r="43" fill="#d5a84c" stroke="#ffe19a" stroke-width="3"/><circle cx="150" cy="51" r="34" fill="none" stroke="#9e702c" stroke-width="3"/><text x="150" y="66" font-size="40" font-weight="bold" text-anchor="middle" fill="#78501e">L</text></g><g><circle cx="212" cy="57" r="44" fill="#91601f" stroke="#f4d184" stroke-width="3"/><circle cx="212" cy="51" r="43" fill="#d5a84c" stroke="#ffe19a" stroke-width="3"/><circle cx="212" cy="51" r="34" fill="none" stroke="#9e702c" stroke-width="3"/><text x="212" y="66" font-size="40" font-weight="bold" text-anchor="middle" fill="#78501e">L</text></g></svg></div><h2>Três moedas. Um vencedor.</h2><p>Desafia os teus amigos e adivinha o total de moedas.</p></div><section class="home-room">
 <div class="tabs"><button class="${tab==='create'?'selected':''}" onclick="switchTab('create')">Criar sala</button><button class="${tab==='join'?'selected':''}" onclick="switchTab('join')">Encontrar sala</button></div>
 <h2>${tab==='create'?'Cria a tua sala':'Encontra a sala de um amigo'}</h2>
-<input id="name" autocomplete="nickname" placeholder="O teu nome" maxlength="24" value="${esc(draftName)}">
+<input id="name" autocomplete="nickname" oninput="draftName=this.value;localStorage.setItem('lonasName',this.value)" placeholder="O teu nome" maxlength="24" value="${esc(draftName)}">
 ${tab==='create'?'<p class="muted">O código será gerado automaticamente.</p><button class="big" onclick="act(\'create\')">Criar sala</button>':`<input id="code" placeholder="Código de 6 números" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" oninput="this.value=this.value.replace(/[^0-9]/g,&quot;&quot;)" value="${esc(draftCode)}"><button class="big" onclick="act('join')">Entrar na sala</button>`}
 </section><section class="home-history"><h2>As tuas estatísticas</h2><div class="home-stats"><div><strong>${history.filter(h=>h.win).length}</strong>Vitórias</div><div><strong>${history.filter(h=>!h.win).length}</strong>Derrotas</div><div><strong>${history.length}</strong>Partidas</div></div><details><summary>Histórico de partidas</summary>${history.length?history.slice(0,8).map(h=>`<p>${h.win?'🏆 Vitória':'Derrota'} · ${esc(h.name)} · ${esc(h.date)}</p>`).join(''):'<p class="muted">Ainda não jogaste nenhuma partida.</p>'}</details></section><details class="home-rules"><summary>♧ &nbsp; Como jogar?</summary><p>Escolhe as moedas que vais esconder e tenta adivinhar o total de todos os jogadores. Quem acerta fica a salvo. Os últimos dois disputam um duelo à melhor de cinco: ganha quem conseguir três vitórias.</p></details></div>`;
 return
