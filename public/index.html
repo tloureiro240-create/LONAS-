@@ -30,24 +30,18 @@ button.big{width:95%;font-size:22px}
 @media(min-width:600px){.table{grid-template-columns:repeat(3,1fr)}}
 .tabs{display:flex;gap:8px;margin-bottom:18px}.tabs button{flex:1;margin:0;font-size:15px}.tabs button:not(.selected){background:#17392c;color:#edc76c}.tabs button.selected{background:#edc76c;color:#14251b}.roomcode{text-align:center;font-size:clamp(28px,8vw,48px);font-weight:800;letter-spacing:5px;color:#edc76c;padding:16px 0}input{font-size:16px}button.big{width:100%;margin:8px 0} @media(max-width:400px){main{padding:14px}section{padding:14px}}
 main{max-width:980px}.round-banner{text-align:center;border-radius:18px;padding:18px;margin:14px 0;background:#163b2b;border:1px solid #47755c}.round-label{font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:3px}.final-banner{background:radial-gradient(ellipse at top,#62491e,#241b10);border:2px solid #e8bd61;box-shadow:0 0 22px #dca83a30;color:#ffe1a0}.final-title{font-size:clamp(26px,6vw,48px);font-weight:950;line-height:1.15;margin:10px 0}.final-sub{font-size:11px;letter-spacing:1px}.scoreboard{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px}.scoreboard div{flex:1;min-width:0;overflow-wrap:anywhere;background:#17140c99;padding:10px;border-radius:12px}.scoreboard strong{display:block;font-size:26px}.play-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.play-panel{min-width:0;padding:16px;border:2px solid transparent;border-radius:18px}.pick{background:#123d2c;color:#b9f4d0}.prediction{background:#392d18;color:#ffe0a0}.pick.live{border-color:#68dca0;box-shadow:0 0 18px #68dca025}.prediction.live{border-color:#e8bd61;box-shadow:0 0 18px #e8bd6125}.step{font-size:11px;font-weight:800;letter-spacing:1px}.play-panel h2{margin:8px 0;font-size:clamp(18px,4vw,27px)}.play-panel p{font-size:13px;min-height:44px;margin:8px 0 12px}.number-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:6px}.coin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.number-grid button{margin:0;padding:8px 2px;min-height:44px;font-size:19px;border-radius:10px}.pick button{background:#8ce5b0;border-color:#6acb92}.number-grid button:disabled{opacity:.35;cursor:not-allowed}.number-grid button.chosen{opacity:1;outline:2px solid white;outline-offset:-3px}.phase-status{font-size:13px;font-weight:750;margin-top:14px;min-height:36px}.play-panel small{font-size:11px;letter-spacing:0}.phase-banner{text-align:center;font-size:14px;font-weight:900;letter-spacing:1px;padding:13px 6px;margin-bottom:12px;background:#214c38;border-radius:12px}.game-controls{padding:14px}.player{border:1px solid #ffffff18}.table{border-radius:28px}.roomcode{font-size:clamp(24px,6vw,36px)}@media(max-width:480px){.play-grid{gap:7px}.play-panel{padding:10px}.game-controls{padding:9px}.number-grid{grid-template-columns:repeat(auto-fit,minmax(36px,1fr))}.coin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.play-panel p{min-height:65px}.number-grid button{font-size:17px}.play-panel h2{font-size:18px}} 
-.roombar{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:13px}.roombar b{letter-spacing:1px;font-size:16px}.roombar button{padding:7px 10px;margin:0;min-height:36px}.capacity{margin-left:auto;color:#a7c3ae}.table{border-radius:38%;padding:24px 12px;box-shadow:inset 0 0 30px #0005}.avatar{border-radius:50%;width:32px;height:32px;display:grid;place-items:center;margin:auto;background:#d8b56a;color:#123522;font-weight:900}.hand{font-size:28px}.turn{outline:2px solid #ffe19a;box-shadow:0 0 16px #edc76c80}.reveal{animation:reveal .4s ease-out}.final-banner,.victory{animation:reveal .45s ease-out}.victory{text-align:center;color:#ffe19a}.confetti{font-size:32px;letter-spacing:10px;animation:reveal .7s ease-out}.chat-toggle{margin:0}.chat-toggle+div{margin-top:12px}@keyframes reveal{from{transform:scale(.85);opacity:.4}to{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}@media(max-width:400px){.roombar{gap:3px;font-size:12px}.roombar button{padding:6px 8px}.roombar b{font-size:14px}}</style>
+</style>
 <main>
 <header>
 <small>O JOGO DAS TRÊS MOEDAS</small>
 <h1>LONAS</h1>
-
+<small>ONLINE • 2–10 JOGADORES</small>
 </header>
 <div id="app"></div>
 <p id="error" role="alert"></p>
 </main>
 <script>
-let s=null,key=sessionStorage.getItem('lonasKey'),code=sessionStorage.getItem('lonasCode'),busy=false,tab='create',draftName='',draftCode=new URLSearchParams(location.search).get('sala')?.toUpperCase().slice(0,6)||'';
-if(draftCode)tab='join';
-let chatOpen=false, sound=sessionStorage.getItem('lonasSound')==='1', audio, lastPhase='', lastRound=-1;
-function toggleSound(){sound=!sound;sessionStorage.setItem('lonasSound',sound?'1':'0');if(sound){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();tone(660)}catch{}}render()}
-function tone(freq){if(!sound||!audio)return;try{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.22);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.23)}catch{}}
-function toggleChat(){chatOpen=!chatOpen;render()}
-
+let s=null,key=sessionStorage.getItem('lonasKey'),code=sessionStorage.getItem('lonasCode'),busy=false,tab='create',draftName='',draftCode='';
 const app=document.querySelector('#app'),err=document.querySelector('#error');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -72,13 +66,13 @@ code=d.state.code;
 sessionStorage.setItem('lonasCode',code);
 if(JSON.stringify(s)!==JSON.stringify(d.state)){
 const chat=document.querySelector('#msg')?.value||'';
-const changed=d.state.phase!==lastPhase||d.state.round!==lastRound; s=d.state;
-if(changed){tone(s.phase==='end'?880:s.phase==='result'?520:660);lastPhase=s.phase;lastRound=s.round;}render();
+s=d.state;
+render();
 if(document.querySelector('#msg'))document.querySelector('#msg').value=chat
 }
 err.textContent=''
 }catch(e){
-err.textContent=e instanceof TypeError?'Ligação perdida. A tentar reconectar…':e.message;
+err.textContent=e.message;
 if(action==='state'&&e.message==='Sessão inválida'){
 key=null;
 sessionStorage.clear();
@@ -91,7 +85,7 @@ render()
 const btn=(label,action,value,disabled=false)=>`<button ${disabled?'disabled':''} onclick="act('${action}',${value===undefined?'undefined':value})">${label}</button>`;
 
 function switchTab(t){draftName=document.querySelector('#name')?.value||draftName;draftCode=document.querySelector('#code')?.value||draftCode;tab=t;render()}
-async function shareCode(){const message='Joga LONAS comigo! Código: '+s.code+' — '+location.origin+'/?sala='+encodeURIComponent(s.code);try{if(navigator.share){await navigator.share({text:message});return}await navigator.clipboard.writeText(message);err.textContent='Convite copiado!'}catch(e){if(e.name!=='AbortError')err.textContent='Partilha manualmente o código '+s.code}}
+async function shareCode(){const message='Joga LONAS comigo! Código: '+s.code+' — '+location.origin;try{if(navigator.share){await navigator.share({text:message});return}await navigator.clipboard.writeText(message);err.textContent='Convite copiado!'}catch(e){if(e.name!=='AbortError')err.textContent='Partilha manualmente o código '+s.code}}
 async function copyCode(){try{await navigator.clipboard.writeText(s.code);err.textContent='Código copiado!'}catch(e){err.textContent='Código: '+s.code}}
 function render(){
 if(!s){
@@ -123,13 +117,13 @@ if(s.phase==='lonas')controls=`<h2>✊ Todas as mãos vazias!</h2>${me.out?'A ob
 
 if(s.phase==='result')controls=`<h2>${esc(s.result)}</h2><p>Total: ${s.total} moedas</p>${s.host?btn('Próxima ronda','next'):'A aguardar próxima ronda'}`;
 
-if(s.phase==='end')controls=`<div class="victory"><div class="confetti" aria-hidden="true">✦ ✧ ✦ ✧ ✦</div><h2>🏆 ${esc(s.winner)} ganhou!</h2><p>Vencedor da partida</p></div>${s.host?btn('Jogar novamente','restart'):''}`;
+if(s.phase==='end')controls=`<h2>🏆 ${esc(s.winner)} ganhou!</h2>${s.host?btn('Jogar novamente','restart'):''}`;
 
 app.innerHTML=`<section>
-<div class="roombar"><span>Sala <b class="gold">${esc(s.code||code)}</b></span><button aria-label="Copiar código" onclick="copyCode()">⧉</button><button aria-label="Partilhar convite" onclick="shareCode()">↗</button><span class="capacity">${s.players.length}/10</span><button aria-label="Alternar som" onclick="toggleSound()">${sound?'🔊':'🔇'}</button></div>
+<div class="gold" style="text-align:center;font-weight:800">CÓDIGO DA SALA · ${s.players.length}/10 jogadores</div><div class="roomcode" style="display:block;background:#071610;border:2px solid #edc76c;border-radius:14px;margin:12px 0;font-size:clamp(32px,9vw,54px);color:#ffe19a;letter-spacing:5px">${esc(s.code||code)}</div><div class="tabs"><button onclick="copyCode()">Copiar código</button><button onclick="shareCode()">Partilhar convite</button></div>
 <div class="round-banner ${final&&s.round?'final-banner':''}"><div class="round-label">${s.round?'RONDA '+s.round:'SALA DE ESPERA'}</div>${final&&s.round?`<div class="final-title">🏆 GRANDE FINAL</div><div class="final-sub">MELHOR DE 3 · PRIMEIRO A 2 VITÓRIAS</div><div class="scoreboard">${active.map(p=>`<div><b>${esc(p.name)}</b><strong>${p.score} / 2</strong></div>`).join('<span>VS</span>')}</div>`:''}</div>
-<div class="table">${s.players.map(p=>`<div class="player ${p.out?'out':''} ${s.phase==='guess'&&s.turn===p.id?'turn':''}">
-<div class="avatar">${esc(p.name.slice(0,1).toUpperCase())}</div><div class="hand ${['result','end','lonas'].includes(s.phase)?'reveal':''}">${p.out?'✓':['result','end','lonas'].includes(s.phase)?'🖐️':p.ready?'✊':'◉'}</div>
+<div class="table">${s.players.map(p=>`<div class="player ${p.out?'out':''}">
+<div>${p.out?'✓':p.ready?'✊':'◉'}</div>
 <b>${esc(p.name)}${p.id===s.me?' (tu)':''}</b>
 <div class="gold">${p.out?'A salvo':p.coins!==null?'🪙'.repeat(p.coins)||'0 moedas':p.ready?'Pronto':'A escolher'}</div>
 ${p.guess!==null?'Palpite: '+p.guess:''}${final?' · '+p.score+'/2':''}
@@ -137,10 +131,10 @@ ${p.guess!==null?'Palpite: '+p.guess:''}${final?' · '+p.score+'/2':''}
 </section>
 <section class="game-controls">${controls}</section>
 <section>
-<button class="chat-toggle" onclick="toggleChat()">💬 Chat ${chatOpen?'−':'+'}</button><div ${chatOpen?'':'hidden'}>
+<h2>Chat</h2>
 <div id="chatlog">${s.chat.map(c=>`<p><b>${esc(c.name)}:</b> ${esc(c.text)}</p>`).join('')}</div>
 <input id="msg" placeholder="Mensagem" maxlength="160">
-<button onclick="act('chat',document.querySelector('#msg').value);document.querySelector('#msg').value=''">Enviar</button></div>
+<button onclick="act('chat',document.querySelector('#msg').value);document.querySelector('#msg').value=''">Enviar</button>
 </section>
 <button onclick="sessionStorage.clear();location.reload()">Sair neste dispositivo</button>`
 }
