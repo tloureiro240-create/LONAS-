@@ -46,12 +46,12 @@ const app=document.querySelector('#app'),err=document.querySelector('#error');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function act(action,value){
-if(busy)return;
+if(busy){if(action!=='state')setTimeout(()=>act(action,value),150);return;}
 busy=true;
 try{
 const a={action,value,key,code};
 if(action==='create'||action==='join'){
-a.name=document.querySelector('#name').value;
+a.name=document.querySelector('#name')?.value||'';
 a.code=(document.querySelector('#code')?.value||'').trim().toUpperCase()
 }
 const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});
@@ -61,6 +61,7 @@ if(d.key){
 key=d.key;
 sessionStorage.setItem('lonasKey',key)
 }
+if(!d.state||!d.state.code)throw Error("O servidor não devolveu o código da sala. Tenta novamente.");
 code=d.state.code;
 sessionStorage.setItem('lonasCode',code);
 if(JSON.stringify(s)!==JSON.stringify(d.state)){
@@ -119,7 +120,7 @@ if(s.phase==='result')controls=`<h2>${esc(s.result)}</h2><p>Total: ${s.total} mo
 if(s.phase==='end')controls=`<h2>🏆 ${esc(s.winner)} ganhou!</h2>${s.host?btn('Jogar novamente','restart'):''}`;
 
 app.innerHTML=`<section>
-<div class="gold">SALA · ${s.players.length}/10 jogadores</div><div class="roomcode">${esc(s.code)}</div><div class="tabs"><button onclick="copyCode()">Copiar código</button><button onclick="shareCode()">Partilhar convite</button></div>
+<div class="gold" style="text-align:center;font-weight:800">CÓDIGO DA SALA · ${s.players.length}/10 jogadores</div><div class="roomcode" style="display:block;background:#071610;border:2px solid #edc76c;border-radius:14px;margin:12px 0;font-size:clamp(32px,9vw,54px);color:#ffe19a;letter-spacing:5px">${esc(s.code||code)}</div><div class="tabs"><button onclick="copyCode()">Copiar código</button><button onclick="shareCode()">Partilhar convite</button></div>
 <div class="round-banner ${final&&s.round?'final-banner':''}"><div class="round-label">${s.round?'RONDA '+s.round:'SALA DE ESPERA'}</div>${final&&s.round?`<div class="final-title">🏆 GRANDE FINAL</div><div class="final-sub">MELHOR DE 3 · PRIMEIRO A 2 VITÓRIAS</div><div class="scoreboard">${active.map(p=>`<div><b>${esc(p.name)}</b><strong>${p.score} / 2</strong></div>`).join('<span>VS</span>')}</div>`:''}</div>
 <div class="table">${s.players.map(p=>`<div class="player ${p.out?'out':''}">
 <div>${p.out?'✓':p.ready?'✊':'◉'}</div>
