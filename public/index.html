@@ -1,0 +1,134 @@
+ 
+<!doctype html>
+<html lang="pt">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LONAS Online</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#234e39,#071610 70%);color:#f5f0df;font:16px system-ui;min-height:100vh}
+main{max-width:780px;margin:auto;padding:24px}
+header{text-align:center;margin:20px 0 30px}
+h1{font-size:52px;letter-spacing:8px;color:#edc76c;margin:0}
+small{color:#a7c3ae;letter-spacing:3px}
+section{background:#10291f;border:1px solid #536044;border-radius:22px;padding:20px;margin:14px 0}
+button,input{font:inherit;border-radius:12px;padding:13px;border:1px solid #74663d}
+button{background:linear-gradient(135deg,#f9dc88,#bc8d37);color:#14251b;font-weight:800;cursor:pointer;margin:4px}
+button:disabled{opacity:.35}
+input{background:#091b13;color:white;width:100%;margin:5px 0}
+.table{border:6px double #b7944b;border-radius:45%;background:radial-gradient(#276847,#123c2a);padding:30px 12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;text-align:center}
+.player{background:#0b241bd9;border-radius:14px;padding:10px;overflow-wrap:anywhere}
+.out{opacity:.5}
+.gold{color:#edc76c}
+.coins{display:flex;flex-wrap:wrap;justify-content:center}
+.coin{border-radius:50%;width:58px;height:58px;font-size:22px;box-shadow:inset 0 0 0 4px #a87b2e,0 4px 0 #75501c}
+.muted{color:#a7c3ae}
+#error{color:#ffb2a1}
+#chatlog{max-height:140px;overflow:auto}
+h2{margin-top:0}
+button.big{width:95%;font-size:22px}
+@media(min-width:600px){.table{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main>
+<header>
+<small>O JOGO DAS TRÊS MOEDAS</small>
+<h1>LONAS</h1>
+<small>ONLINE • 2–10 JOGADORES</small>
+</header>
+<div id="app"></div>
+<p id="error" role="alert"></p>
+</main>
+<script>
+let s=null,key=sessionStorage.getItem('lonasKey'),code=sessionStorage.getItem('lonasCode'),busy=false;
+const app=document.querySelector('#app'),err=document.querySelector('#error');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function act(action,value){
+if(busy)return;
+busy=true;
+try{
+const a={action,value,key,code};
+if(action==='create'||action==='join'){
+a.name=document.querySelector('#name').value;
+a.code=document.querySelector('#code').value
+}
+const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});
+const d=await res.json();
+if(d.error)throw Error(d.error);
+if(d.key){
+key=d.key;
+sessionStorage.setItem('lonasKey',key)
+}
+code=d.state.code;
+sessionStorage.setItem('lonasCode',code);
+if(JSON.stringify(s)!==JSON.stringify(d.state)){
+const chat=document.querySelector('#msg')?.value||'';
+s=d.state;
+render();
+if(document.querySelector('#msg'))document.querySelector('#msg').value=chat
+}
+err.textContent=''
+}catch(e){
+err.textContent=e.message;
+if(action==='state'&&e.message==='Sessão inválida'){
+key=null;
+sessionStorage.clear();
+s=null;
+render()
+}
+}finally{busy=false}
+}
+
+const btn=(label,action,value,disabled=false)=>`<button ${disabled?'disabled':''} onclick="act('${action}',${value===undefined?'undefined':value})">${label}</button>`;
+
+function render(){
+if(!s){
+app.innerHTML=`<section>
+<h2>Joga com os teus amigos</h2>
+<input id="name" placeholder="O teu nome" maxlength="24">
+<button class="big" onclick="act('create')">Criar sala</button>
+<input id="code" placeholder="Código da sala" maxlength="6">
+<button class="big" onclick="act('join')">Entrar na sala</button>
+</section>`;
+return
+}
+
+const me=s.players.find(p=>p.id===s.me),active=s.players.filter(p=>!p.out),final=active.length===2;
+let controls='';
+
+if(s.phase==='lobby')controls=`<h2>Sala de espera</h2><p>Partilha o código com os teus amigos.</p>${s.host?btn('Iniciar partida','start',undefined,s.players.length<2):'A aguardar o anfitrião'}`;
+
+if(s.phase==='coins')controls=me.out?'Estás a salvo! Modo espectador.':me.ready?'✊ Moedas escondidas. Aguarda os outros.':`<h2>Quantas moedas escondes?</h2><div class="coins">${[0,1,2,3].map(n=>`<button class="coin" ${n===0&&s.round===1?'disabled':''} onclick="act('coins',${n})">${n}</button>`).join('')}</div>`;
+
+if(s.phase==='guess')controls=s.turn===s.me?`<h2>Adivinha o total</h2>${Array.from({length:active.length*3+1},(_,n)=>btn(n,'guess',n,s.players.some(p=>p.guess===n))).join('')}`:`A vez de ${esc(s.players.find(p=>p.id===s.turn)?.name)}`;
+
+if(s.phase==='lonas')controls=`<h2>✊ Todas as mãos vazias!</h2>${me.out?'A observar':'<button class="big" onclick="act(\'lonas\')">LONAS!</button>'}`;
+
+if(s.phase==='result')controls=`<h2>${esc(s.result)}</h2><p>Total: ${s.total} moedas</p>${s.host?btn('Próxima ronda','next'):'A aguardar próxima ronda'}`;
+
+if(s.phase==='end')controls=`<h2>🏆 ${esc(s.winner)} ganhou!</h2>${s.host?btn('Jogar novamente','restart'):''}`;
+
+app.innerHTML=`<section>
+<div class="gold">SALA ${esc(s.code)} · ${s.players.length}/10</div>
+<p>${s.round?'Ronda '+s.round:'Lobby'} ${final&&s.round?' · GRANDE FINAL — MELHOR DE 3':''}</p>
+<div class="table">${s.players.map(p=>`<div class="player ${p.out?'out':''}">
+<div>${p.out?'✓':p.ready?'✊':'◉'}</div>
+<b>${esc(p.name)}${p.id===s.me?' (tu)':''}</b>
+<div class="gold">${p.out?'A salvo':p.coins!==null?'🪙'.repeat(p.coins)||'0 moedas':p.ready?'Pronto':'A escolher'}</div>
+${p.guess!==null?'Palpite: '+p.guess:''}${final?' · '+p.score+'/2':''}
+</div>`).join('')}</div>
+</section>
+<section>${controls}</section>
+<section>
+<h2>Chat</h2>
+<div id="chatlog">${s.chat.map(c=>`<p><b>${esc(c.name)}:</b> ${esc(c.text)}</p>`).join('')}</div>
+<input id="msg" placeholder="Mensagem" maxlength="160">
+<button onclick="act('chat',document.querySelector('#msg').value);document.querySelector('#msg').value=''">Enviar</button>
+</section>
+<button onclick="sessionStorage.clear();location.reload()">Sair neste dispositivo</button>`
+}
+render();
+if(key)act('state');
+setInterval(()=>{if(key)act('state')},500);
+</script>
+</html>
