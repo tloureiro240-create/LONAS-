@@ -28,6 +28,7 @@ input{background:#091b13;color:white;width:100%;margin:5px 0}
 h2{margin-top:0}
 button.big{width:95%;font-size:22px}
 @media(min-width:600px){.table{grid-template-columns:repeat(3,1fr)}}
+.tabs{display:flex;gap:8px;margin-bottom:18px}.tabs button{flex:1;margin:0;font-size:15px}.tabs button:not(.selected){background:#17392c;color:#edc76c}.tabs button.selected{background:#edc76c;color:#14251b}.roomcode{text-align:center;font-size:clamp(28px,8vw,48px);font-weight:800;letter-spacing:5px;color:#edc76c;padding:16px 0}input{font-size:16px}button.big{width:100%;margin:8px 0} @media(max-width:400px){main{padding:14px}section{padding:14px}}
 </style>
 <main>
 <header>
@@ -39,7 +40,7 @@ button.big{width:95%;font-size:22px}
 <p id="error" role="alert"></p>
 </main>
 <script>
-let s=null,key=sessionStorage.getItem('lonasKey'),code=sessionStorage.getItem('lonasCode'),busy=false;
+let s=null,key=sessionStorage.getItem('lonasKey'),code=sessionStorage.getItem('lonasCode'),busy=false,tab='create',draftName='',draftCode='';
 const app=document.querySelector('#app'),err=document.querySelector('#error');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -50,7 +51,7 @@ try{
 const a={action,value,key,code};
 if(action==='create'||action==='join'){
 a.name=document.querySelector('#name').value;
-a.code=document.querySelector('#code').value
+a.code=(document.querySelector('#code')?.value||'').trim().toUpperCase()
 }
 const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});
 const d=await res.json();
@@ -81,14 +82,16 @@ render()
 
 const btn=(label,action,value,disabled=false)=>`<button ${disabled?'disabled':''} onclick="act('${action}',${value===undefined?'undefined':value})">${label}</button>`;
 
+function switchTab(t){draftName=document.querySelector('#name')?.value||draftName;draftCode=document.querySelector('#code')?.value||draftCode;tab=t;render()}
+async function shareCode(){const message='Joga LONAS comigo! Código: '+s.code+' — '+location.origin;try{if(navigator.share){await navigator.share({text:message});return}await navigator.clipboard.writeText(message);err.textContent='Convite copiado!'}catch(e){if(e.name!=='AbortError')err.textContent='Partilha manualmente o código '+s.code}}
+async function copyCode(){try{await navigator.clipboard.writeText(s.code);err.textContent='Código copiado!'}catch(e){err.textContent='Código: '+s.code}}
 function render(){
 if(!s){
 app.innerHTML=`<section>
-<h2>Joga com os teus amigos</h2>
-<input id="name" placeholder="O teu nome" maxlength="24">
-<button class="big" onclick="act('create')">Criar sala</button>
-<input id="code" placeholder="Código da sala" maxlength="6">
-<button class="big" onclick="act('join')">Entrar na sala</button>
+<div class="tabs"><button class="${tab==='create'?'selected':''}" onclick="switchTab('create')">Criar sala</button><button class="${tab==='join'?'selected':''}" onclick="switchTab('join')">Encontrar sala</button></div>
+<h2>${tab==='create'?'Cria a tua sala':'Encontra a sala de um amigo'}</h2>
+<input id="name" autocomplete="nickname" placeholder="O teu nome" maxlength="24" value="${esc(draftName)}">
+${tab==='create'?'<p class="muted">O código será gerado automaticamente.</p><button class="big" onclick="act(\'create\')">Criar sala</button>':`<input id="code" placeholder="Código da sala" maxlength="6" autocapitalize="characters" value="${esc(draftCode)}"><button class="big" onclick="act('join')">Entrar na sala</button>`}
 </section>`;
 return
 }
@@ -109,7 +112,7 @@ if(s.phase==='result')controls=`<h2>${esc(s.result)}</h2><p>Total: ${s.total} mo
 if(s.phase==='end')controls=`<h2>🏆 ${esc(s.winner)} ganhou!</h2>${s.host?btn('Jogar novamente','restart'):''}`;
 
 app.innerHTML=`<section>
-<div class="gold">SALA ${esc(s.code)} · ${s.players.length}/10</div>
+<div class="gold">SALA · ${s.players.length}/10 jogadores</div><div class="roomcode">${esc(s.code)}</div><div class="tabs"><button onclick="copyCode()">Copiar código</button><button onclick="shareCode()">Partilhar convite</button></div>
 <p>${s.round?'Ronda '+s.round:'Lobby'} ${final&&s.round?' · GRANDE FINAL — MELHOR DE 3':''}</p>
 <div class="table">${s.players.map(p=>`<div class="player ${p.out?'out':''}">
 <div>${p.out?'✓':p.ready?'✊':'◉'}</div>
