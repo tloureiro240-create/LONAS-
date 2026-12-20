@@ -110,7 +110,7 @@ return
 
 const me=s.players.find(p=>p.id===s.me),active=s.players.filter(p=>!p.out),final=active.length===2;
 const decisive=final&&active.every(p=>p.score===2);const roundWinner=['result','end'].includes(s.phase)?s.players.find(p=>p.id===s.roundWinner):null;
-const resultClass=p=>roundWinner?(p.id===roundWinner.id?' round-won':final&&!p.out?' round-lost':''):'';
+const resultClass=p=>'';
 let controls='';
 
 if(s.phase==='lobby')controls=`<h2>Sala de espera</h2><p>Partilha o código com os teus amigos.</p>${s.host?btn('Iniciar partida','start',undefined,s.players.length<2):'A aguardar o anfitrião'}`;
@@ -142,12 +142,7 @@ ${p.guess!==null?'Palpite: '+p.guess:''}${final?' · '+p.score+'/3':''}
 </div>`).join('')}</div>
 </section>
 ${controls?`<section class="game-controls">${me.out&&s.phase!=='end'?'<div class="spectator">👁 Modo espectador · Estás a salvo! Acompanha os jogadores restantes.</div>':''}${controls}</section>`:''}
-<section>
-<h2>Chat</h2>
-<div id="chatlog">${s.chat.map(c=>`<p><b>${esc(c.name)}:</b> ${esc(c.text)}</p>`).join('')}</div>
-<input id="msg" placeholder="Mensagem" maxlength="160">
-<button onclick="act('chat',document.querySelector('#msg').value);document.querySelector('#msg').value=''">Enviar</button>
-</section>
+
 <button onclick="clearSession();location.reload()">Sair neste dispositivo</button>`
 }
 render();
