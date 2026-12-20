@@ -46,9 +46,8 @@ main{max-width:980px}.round-banner{text-align:center;border-radius:18px;padding:
 </main>
 <script>
 let s=null,key=localStorage.getItem('lonasKey'),code=localStorage.getItem('lonasCode'),busy=false,tab='create',draftName='',draftCode='';
-let avatar=localStorage.getItem('lonasAvatar')||'',lastEffect='',history=JSON.parse(localStorage.getItem('lonasHistory')||'[]');
+let lastEffect='',history=JSON.parse(localStorage.getItem('lonasHistory')||'[]');
 function clearSession(){localStorage.removeItem('lonasKey');localStorage.removeItem('lonasCode')}
-function pickAvatar(input){const file=input.files[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{const img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=canvas.height=96;const n=Math.min(img.width,img.height);canvas.getContext('2d').drawImage(img,(img.width-n)/2,(img.height-n)/2,n,n,0,0,96,96);avatar=canvas.toDataURL('image/jpeg',.75);localStorage.setItem('lonasAvatar',avatar);draftName=document.querySelector('#name')?.value||'';draftCode=document.querySelector('#code')?.value||'';render()};img.src=reader.result};reader.readAsDataURL(file)}
 function effects(old,next){const id=next.code+':'+next.match+':'+next.round+':'+next.phase;if(id===lastEffect)return;lastEffect=id;if(next.phase==='end'){const k=next.code+':'+next.match;if(!history.some(h=>h.id===k)){history.unshift({id:k,win:next.roundWinner===next.me,name:next.winner,date:new Date().toLocaleDateString('pt-PT')});history=history.slice(0,50);localStorage.setItem('lonasHistory',JSON.stringify(history))}}if(!old)return;if(next.phase==='end'&&next.roundWinner===next.me){navigator.vibrate?.([100,60,150]);if(!matchMedia('(prefers-reduced-motion: reduce)').matches){for(let i=0;i<32;i++){const el=document.createElement('i');el.className='confetti';el.style.left=(i*37%100)+'vw';el.style.background=['#edc76c','#83d9a1','#fff'][i%3];el.style.animationDelay=(i%8)*.07+'s';document.body.append(el);setTimeout(()=>el.remove(),2500)}}}else if(next.phase==='result'||next.phase==='lonas'||next.turn===next.me)navigator.vibrate?.(60)}
 const app=document.querySelector('#app'),err=document.querySelector('#error');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -59,7 +58,7 @@ busy=true;
 try{
 const a={action,value,key,code};
 if(action==='create'||action==='join'){
-a.avatar=avatar;a.name=document.querySelector('#name')?.value||'';
+a.name=document.querySelector('#name')?.value||'';
 a.code=(document.querySelector('#code')?.value||'').trim().toUpperCase()
 }
 const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});
@@ -100,7 +99,7 @@ if(!s){
 app.innerHTML=`<section>
 <div class="tabs"><button class="${tab==='create'?'selected':''}" onclick="switchTab('create')">Criar sala</button><button class="${tab==='join'?'selected':''}" onclick="switchTab('join')">Encontrar sala</button></div>
 <h2>${tab==='create'?'Cria a tua sala':'Encontra a sala de um amigo'}</h2>
-<label class="profile-picker">${avatar?`<img class="avatar" src="${esc(avatar)}" alt="A tua foto">`:"👤"} Escolher foto de perfil <input type="file" accept="image/*" onchange="pickAvatar(this)"></label><input id="name" autocomplete="nickname" placeholder="O teu nome" maxlength="24" value="${esc(draftName)}">
+<input id="name" autocomplete="nickname" placeholder="O teu nome" maxlength="24" value="${esc(draftName)}">
 ${tab==='create'?'<p class="muted">O código será gerado automaticamente.</p><button class="big" onclick="act(\'create\')">Criar sala</button>':`<input id="code" placeholder="Código da sala" maxlength="6" autocapitalize="characters" value="${esc(draftCode)}"><button class="big" onclick="act('join')">Entrar na sala</button>`}
 </section><section><h2>Histórico neste dispositivo</h2><p>${history.filter(h=>h.win).length} vitórias · ${history.filter(h=>!h.win).length} derrotas</p>${history.slice(0,8).map(h=>`<p>${h.win?'🏆 Vitória':'Derrota'} · ${esc(h.name)} · ${esc(h.date)}</p>`).join('')}</section>`;
 return
@@ -133,7 +132,7 @@ app.innerHTML=`<section>
 <div class="invitebar"><span class="invitecode">Código <b>${esc(s.code||code)}</b></span><button onclick="copyCode()" aria-label="Copiar código" title="Copiar código">⧉ Copiar</button><button onclick="shareCode()" aria-label="Partilhar convite" title="Partilhar convite">↗ Partilhar</button><span class="invitecount">Sala ${s.players.length}/10</span></div>
 <div class="round-banner ${decisive&&s.round?'final-banner':''}"><div class="round-label">${s.round?'RONDA '+s.round:'SALA DE ESPERA'}</div>${final&&s.round?`<div class="final-title">${decisive?'🏆 GRANDE FINAL':'DUELO FINAL'}</div><div class="final-sub">MELHOR DE 3 · PRIMEIRO A 2 VITÓRIAS</div><div class="scoreboard">${active.map(p=>`<div class="${resultClass(p)}"><b>${esc(p.name)}</b><strong>${p.score} / 2</strong></div>`).join('')}</div>${roundWinner?`<div class="round-winner" role="status">🏆 ${esc(roundWinner.name)} venceu ${s.phase==='end'?'o jogo':'esta partida'}!</div>`:s.phase==='result'?'<div class="round-winner">Ninguém acertou nesta partida</div>':''}`:''}</div>
 <div class="table">${s.players.map(p=>`<div class="player ${p.out?'out':''}${resultClass(p)}">
-<div>${p.avatar?`<img class="avatar" src="${esc(p.avatar)}" alt="">`:p.out?'✓':p.ready?'✊':'◉'}</div>
+<div>${p.out?'✓':p.ready?'✊':'◉'}</div>
 <b>${esc(p.name)}${p.id===s.me?' (tu)':''}</b>
 <div class="gold">${p.out?'A salvo':p.coins!==null?p.coins?Array.from({length:p.coins},(_,i)=>`<span class="reveal-coin ${['result','end','lonas'].includes(s.phase)?'revealed':''}" style="--i:${i}">🪙</span>`).join(''):'0 moedas':p.ready?'Pronto':'A escolher'}</div>
 ${p.guess!==null?'Palpite: '+p.guess:''}${final?' · '+p.score+'/2':''}
