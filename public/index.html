@@ -29,6 +29,7 @@ h2{margin-top:0}
 button.big{width:95%;font-size:22px}
 @media(min-width:600px){.table{grid-template-columns:repeat(3,1fr)}}
 .tabs{display:flex;gap:8px;margin-bottom:18px}.tabs button{flex:1;margin:0;font-size:15px}.tabs button:not(.selected){background:#17392c;color:#edc76c}.tabs button.selected{background:#edc76c;color:#14251b}.roomcode{text-align:center;font-size:clamp(28px,8vw,48px);font-weight:800;letter-spacing:5px;color:#edc76c;padding:16px 0}input{font-size:16px}button.big{width:100%;margin:8px 0} @media(max-width:400px){main{padding:14px}section{padding:14px}}
+main{max-width:980px}.round-banner{text-align:center;border-radius:18px;padding:18px;margin:14px 0;background:#163b2b;border:1px solid #47755c}.round-label{font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:3px}.final-banner{background:radial-gradient(ellipse at top,#62491e,#241b10);border:2px solid #e8bd61;box-shadow:0 0 22px #dca83a30;color:#ffe1a0}.final-title{font-size:clamp(26px,6vw,48px);font-weight:950;line-height:1.15;margin:10px 0}.final-sub{font-size:11px;letter-spacing:1px}.scoreboard{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px}.scoreboard div{flex:1;min-width:0;overflow-wrap:anywhere;background:#17140c99;padding:10px;border-radius:12px}.scoreboard strong{display:block;font-size:26px}.play-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.play-panel{min-width:0;padding:16px;border:2px solid transparent;border-radius:18px}.pick{background:#123d2c;color:#b9f4d0}.prediction{background:#392d18;color:#ffe0a0}.pick.live{border-color:#68dca0;box-shadow:0 0 18px #68dca025}.prediction.live{border-color:#e8bd61;box-shadow:0 0 18px #e8bd6125}.step{font-size:11px;font-weight:800;letter-spacing:1px}.play-panel h2{margin:8px 0;font-size:clamp(18px,4vw,27px)}.play-panel p{font-size:13px;min-height:44px;margin:8px 0 12px}.number-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:6px}.coin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.number-grid button{margin:0;padding:8px 2px;min-height:44px;font-size:19px;border-radius:10px}.pick button{background:#8ce5b0;border-color:#6acb92}.number-grid button:disabled{opacity:.35;cursor:not-allowed}.number-grid button.chosen{opacity:1;outline:2px solid white;outline-offset:-3px}.phase-status{font-size:13px;font-weight:750;margin-top:14px;min-height:36px}.play-panel small{font-size:11px;letter-spacing:0}.phase-banner{text-align:center;font-size:14px;font-weight:900;letter-spacing:1px;padding:13px 6px;margin-bottom:12px;background:#214c38;border-radius:12px}.game-controls{padding:14px}.player{border:1px solid #ffffff18}.table{border-radius:28px}.roomcode{font-size:clamp(24px,6vw,36px)}@media(max-width:480px){.play-grid{gap:7px}.play-panel{padding:10px}.game-controls{padding:9px}.number-grid{grid-template-columns:repeat(auto-fit,minmax(36px,1fr))}.coin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.play-panel p{min-height:65px}.number-grid button{font-size:17px}.play-panel h2{font-size:18px}} 
 </style>
 <main>
 <header>
@@ -101,9 +102,15 @@ let controls='';
 
 if(s.phase==='lobby')controls=`<h2>Sala de espera</h2><p>Partilha o código com os teus amigos.</p>${s.host?btn('Iniciar partida','start',undefined,s.players.length<2):'A aguardar o anfitrião'}`;
 
-if(s.phase==='coins')controls=me.out?'Estás a salvo! Modo espectador.':me.ready?'✊ Moedas escondidas. Aguarda os outros.':`<h2>Quantas moedas escondes?</h2><div class="coins">${[0,1,2,3].map(n=>`<button class="coin" ${n===0&&s.round===1?'disabled':''} onclick="act('coins',${n})">${n}</button>`).join('')}</div>`;
-
-if(s.phase==='guess')controls=s.turn===s.me?`<h2>Adivinha o total</h2>${Array.from({length:active.length*3+1},(_,n)=>btn(n,'guess',n,s.players.some(p=>p.guess===n))).join('')}`:`A vez de ${esc(s.players.find(p=>p.id===s.turn)?.name)}`;
+if(['coins','guess'].includes(s.phase)){
+const choose=s.phase==='coins'&&!me.out&&!me.ready,guess=s.phase==='guess'&&!me.out&&s.turn===s.me;
+const coinStatus=me.out?'Modo espectador':me.ready?'✓ Escolheste '+me.coins+' moedas':choose?'A tua escolha é secreta':'Aguarda';
+const guessStatus=me.out?'Modo espectador':s.phase==='coins'?'🔒 Aguarda a escolha das moedas':me.guess!==null?'✓ O teu palpite: '+me.guess:guess?'É a tua vez de dar o palpite!':'Vez de '+esc(s.players.find(p=>p.id===s.turn)?.name);
+controls=`<div class="phase-banner" role="status">${me.out?'A observar a partida':choose?'PASSO 1 · ESCOLHE AS TUAS MOEDAS':guess?'PASSO 2 · DÁ O TEU PALPITE':s.phase==='coins'?'AGUARDA OS OUTROS JOGADORES':'AGUARDA A TUA VEZ'}</div>
+<div class="play-grid">
+<div class="play-panel pick ${choose?'live':''}"><span class="step">01 · ESCOLHA</span><h2>🪙 Moedas</h2><p>Quantas moedas vais esconder na mão?</p><div class="number-grid coin-grid">${[0,1,2,3].map(n=>`<button class="${me.coins===n?'chosen':''}" aria-label="Esconder ${n} moedas" ${!choose||(n===0&&s.round===1)?'disabled':''} onclick="act('coins',${n})">${n}</button>`).join('')}</div><div class="phase-status">${coinStatus}</div>${s.round===1?'<small>Na primeira ronda: 1 a 3 moedas.</small>':''}</div>
+<div class="play-panel prediction ${guess?'live':''}"><span class="step">02 · PALPITE</span><h2>🎯 Palpite</h2><p>Quantas moedas têm todos os jogadores juntos?</p><div class="number-grid">${Array.from({length:active.length*3+1},(_,n)=>`<button class="${me.guess===n?'chosen':''}" aria-label="Palpite de ${n} moedas" ${!guess||s.players.some(p=>p.guess===n)?'disabled':''} onclick="act('guess',${n})">${n}</button>`).join('')}</div><div class="phase-status">${guessStatus}</div></div></div>`;
+}
 
 if(s.phase==='lonas')controls=`<h2>✊ Todas as mãos vazias!</h2>${me.out?'A observar':'<button class="big" onclick="act(\'lonas\')">LONAS!</button>'}`;
 
@@ -113,7 +120,7 @@ if(s.phase==='end')controls=`<h2>🏆 ${esc(s.winner)} ganhou!</h2>${s.host?btn(
 
 app.innerHTML=`<section>
 <div class="gold">SALA · ${s.players.length}/10 jogadores</div><div class="roomcode">${esc(s.code)}</div><div class="tabs"><button onclick="copyCode()">Copiar código</button><button onclick="shareCode()">Partilhar convite</button></div>
-<p>${s.round?'Ronda '+s.round:'Lobby'} ${final&&s.round?' · GRANDE FINAL — MELHOR DE 3':''}</p>
+<div class="round-banner ${final&&s.round?'final-banner':''}"><div class="round-label">${s.round?'RONDA '+s.round:'SALA DE ESPERA'}</div>${final&&s.round?`<div class="final-title">🏆 GRANDE FINAL</div><div class="final-sub">MELHOR DE 3 · PRIMEIRO A 2 VITÓRIAS</div><div class="scoreboard">${active.map(p=>`<div><b>${esc(p.name)}</b><strong>${p.score} / 2</strong></div>`).join('<span>VS</span>')}</div>`:''}</div>
 <div class="table">${s.players.map(p=>`<div class="player ${p.out?'out':''}">
 <div>${p.out?'✓':p.ready?'✊':'◉'}</div>
 <b>${esc(p.name)}${p.id===s.me?' (tu)':''}</b>
@@ -121,7 +128,7 @@ app.innerHTML=`<section>
 ${p.guess!==null?'Palpite: '+p.guess:''}${final?' · '+p.score+'/2':''}
 </div>`).join('')}</div>
 </section>
-<section>${controls}</section>
+<section class="game-controls">${controls}</section>
 <section>
 <h2>Chat</h2>
 <div id="chatlog">${s.chat.map(c=>`<p><b>${esc(c.name)}:</b> ${esc(c.text)}</p>`).join('')}</div>
