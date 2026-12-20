@@ -103,7 +103,7 @@ return
 }
 
 const me=s.players.find(p=>p.id===s.me),active=s.players.filter(p=>!p.out),final=active.length===2;
-const roundWinner=final?(s.phase==='end'?active.find(p=>p.name===s.winner):s.phase==='result'?active.find(p=>s.result===p.name+' acertou!'):null):null;
+const decisive=final&&active.every(p=>p.score===1);const roundWinner=final?(s.phase==='end'?active.find(p=>p.name===s.winner):s.phase==='result'?active.find(p=>s.result===p.name+' acertou!'):null):null;
 const resultClass=p=>roundWinner?(p.id===roundWinner.id?' round-won':' round-lost'):'';
 let controls='';
 
@@ -127,7 +127,7 @@ if(s.phase==='end')controls=`<h2>🏆 ${esc(s.winner)} ganhou!</h2>${s.host?btn(
 
 app.innerHTML=`<section>
 <div class="invitebar"><span class="invitecode">Código <b>${esc(s.code||code)}</b></span><button onclick="copyCode()" aria-label="Copiar código" title="Copiar código">⧉ Copiar</button><button onclick="shareCode()" aria-label="Partilhar convite" title="Partilhar convite">↗ Partilhar</button><span class="invitecount">Sala ${s.players.length}/10</span></div>
-<div class="round-banner ${final&&s.round?'final-banner':''}"><div class="round-label">${s.round?'RONDA '+s.round:'SALA DE ESPERA'}</div>${final&&s.round?`<div class="final-title">🏆 GRANDE FINAL</div><div class="final-sub">MELHOR DE 3 · PRIMEIRO A 2 VITÓRIAS</div><div class="scoreboard">${active.map(p=>`<div class="${resultClass(p)}"><b>${esc(p.name)}</b><strong>${p.score} / 2</strong></div>`).join('')}</div>${roundWinner?`<div class="round-winner" role="status">🏆 ${esc(roundWinner.name)} venceu ${s.phase==='end'?'a grande final':'esta partida'}!</div>`:s.phase==='result'?'<div class="round-winner">Ninguém acertou nesta partida</div>':''}`:''}</div>
+<div class="round-banner ${decisive&&s.round?'final-banner':''}"><div class="round-label">${s.round?'RONDA '+s.round:'SALA DE ESPERA'}</div>${final&&s.round?`<div class="final-title">${decisive?'🏆 GRANDE FINAL':'DUELO FINAL'}</div><div class="final-sub">MELHOR DE 3 · PRIMEIRO A 2 VITÓRIAS</div><div class="scoreboard">${active.map(p=>`<div class="${resultClass(p)}"><b>${esc(p.name)}</b><strong>${p.score} / 2</strong></div>`).join('')}</div>${roundWinner?`<div class="round-winner" role="status">🏆 ${esc(roundWinner.name)} venceu ${s.phase==='end'?'a grande final':'esta partida'}!</div>`:s.phase==='result'?'<div class="round-winner">Ninguém acertou nesta partida</div>':''}`:''}</div>
 <div class="table">${s.players.map(p=>`<div class="player ${p.out?'out':''}${resultClass(p)}">
 <div>${p.out?'✓':p.ready?'✊':'◉'}</div>
 <b>${esc(p.name)}${p.id===s.me?' (tu)':''}</b>
