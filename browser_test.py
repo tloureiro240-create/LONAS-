@@ -25,6 +25,19 @@ try:
   click('Iniciar partida')
   p.wait_for_selector('.pick')
   assert p.evaluate('document.documentElement.scrollWidth')<=390
+  for width in [320,390,1280]:
+   p.set_viewport_size({"width":width,"height":850})
+   for count in range(2,11):
+    # Exercise the reveal layout with long names.
+    assert p.evaluate("""count=>{
+      const original=s
+      s={...s,players:Array.from({length:count},(_,i)=>({...s.players[0],id:i||s.me,name:"Nome longo de jogador",ready:true,coins:3,guess:12})),phase:"result"}
+      render()
+      const table=document.querySelector(".playing").getBoundingClientRect()
+      const seats=[...document.querySelectorAll(".playing .player")].map(el=>el.getBoundingClientRect())
+      const ok=table.width===table.height && table.left>=0 && table.right<=innerWidth && seats.every((a,i)=>seats.slice(i+1).every(b=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))
+      s=original;render();return ok
+    }""",count),(width,count)
 
   def mock(route):
     url=route.request.url
