@@ -3,13 +3,15 @@ const http = require("http"),
   crypto = require("crypto"),
   fs = require("fs");
 const rooms = new Map();
-const {heartbeat,cleanup}=require('./presence')
-setInterval(()=>cleanup(rooms),60000).unref()
+const { heartbeat, cleanup } = require("./presence");
+setInterval(() => cleanup(rooms), 60000).unref();
 const token = () => crypto.randomBytes(24).toString("hex");
 const sb = "https://krgbotzbpswavwalatrg.supabase.co",
   pub = "sb_publishable_SxzLjo0-UE82B-jZA0BDnA_h0Z1ALPt";
 async function accountId(jwt) {
   if (!jwt) return null;
+  if (typeof jwt !== "string" || jwt.length > 8192)
+    throw Error("Sessão inválida");
   const res = await fetch(sb + "/auth/v1/user", {
     headers: { apikey: pub, Authorization: "Bearer " + jwt },
     signal: AbortSignal.timeout(8000),
@@ -17,39 +19,50 @@ async function accountId(jwt) {
   if (!res.ok) throw Error("Sessão da conta expirada");
   return (await res.json()).id;
 }
-async function saveMatch(r) {
-  if (
-    r.phase !== "end" ||
-    r.savedMatch === r.match ||
-    r.savingMatch === r.match
-  )
-    return;
-  const mid = r.match,
-    participants = r.players
-      .filter((p) => p.userId)
-      .map((p) => ({ user_id: p.userId, won: p.id === r.roundWinner || !!r.champions?.includes(p.id) }));
-  if (!participants.length) return;
-  r.savingMatch = mid;
+const saveMatch = require("./results").recorder(async (data) => {
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!key) throw Error("missing key");
+  const res = await fetch(sb + "/rest/v1/rpc/record_lonas_match", {
+    method: "POST",
+    headers: { apikey: key, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw Error("HTTP " + res.status);
+});
+async function ownsFox(jwt) {
   try {
-    const key = process.env.SUPABASE_SECRET_KEY;
-    if (!key) throw Error("missing key");
-    const res = await fetch(sb + "/rest/v1/rpc/record_lonas_match", {
+    const res = await fetch(sb + "/rest/v1/rpc/lonas_club", {
       method: "POST",
-      headers: { apikey: key, "Content-Type": "application/json" },
-      body: JSON.stringify({ mid, participants }),
-      signal: AbortSignal.timeout(8000),
+      headers: {
+        apikey: pub,
+        Authorization: "Bearer " + jwt,
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+      signal: AbortSignal.timeout(4000),
     });
-    if (!res.ok) throw Error("HTTP " + res.status);
-    r.savedMatch = mid;
-  } catch (e) {
-    console.error("Match persistence:", e.message);
-  } finally {
-    if (r.savingMatch === mid) r.savingMatch = null;
+    return res.ok && (await res.json()).worn.includes("fox");
+  } catch {
+    return false;
   }
 }
+const attempts = new Map();
+setInterval(() => attempts.clear(), 60000).unref();
+function limitEntry(req) {
+  const address =
+    req.headers["x-forwarded-for"]?.split(",").at(-1).trim() ||
+    req.socket.remoteAddress;
+  const count = (attempts.get(address) || 0) + 1;
+  if (count > 120 || attempts.size > 20000) throw Error("Aguarda um momento");
+  attempts.set(address, count);
+}
 function next(r) {
-  if(r.bracket?.advance){pair(r);r.bracket.advance=false}
-  r.autoNext=null
+  if (r.bracket?.advance) {
+    pair(r);
+    r.bracket.advance = false;
+  }
+  r.autoNext = null;
   r.deadline =
     r.seconds === 0 ? Infinity : Date.now() + (r.seconds || 15) * 1000;
   r.round++;
@@ -67,8 +80,9 @@ function next(r) {
 function finish(r, w) {
   r.roundWinner = w?.id || null;
   if (w) {
-    if(special(r,w)){if(r.phase==="end")return}
-    else if (r.order.length === 2) {
+    if (special(r, w)) {
+      if (r.phase === "end") return;
+    } else if (r.order.length === 2) {
       w.score++;
       if (w.score === (r.target ?? 3)) {
         award(r, w);
@@ -78,7 +92,8 @@ function finish(r, w) {
       w.out = true;
     }
   }
-  r.phase = "result";if(r.bracket)r.autoNext=Date.now()+3200;
+  r.phase = "result";
+  if (r.bracket) r.autoNext = Date.now() + 3200;
   r.result = w ? `${w.name} acertou!` : "Ninguém acertou";
 }
 function reveal(r) {
@@ -152,7 +167,8 @@ function scheduleBots(r) {
           r.seconds === 0 ? Infinity : Date.now() + (r.seconds ?? 15) * 1000;
         if (r.turn === r.order.length) reveal(r);
       } else if (phase === "lonas") {
-        if (r.order.length === 2||["teams","survival"].includes(r.mode)) finish(r, p);
+        if (r.order.length === 2 || ["teams", "survival"].includes(r.mode))
+          finish(r, p);
         else {
           award(r, p);
         }
@@ -167,15 +183,18 @@ function scheduleBots(r) {
 }
 function view(r, p) {
   return {
-    watching:!!p.watching, champions:r.champions, queue:r.queue,
-    bracket:r.bracket?.results,
+    watching: !!p.watching,
+    champions: r.champions,
+    queue: r.queue,
+    bracket: r.bracket?.results,
     mode: r.mode || "classic",
     podium: podium(r),
     target: r.target ?? 3,
     seconds: r.seconds ?? 15,
     deadline: ["coins", "guess"].includes(r.phase) ? r.deadline : null,
     code: r.code,
-    host: p.id === r.host,
+    host: !r.event && p.id === r.host,
+    eventSize: r.eventSize,
     me: p.id,
     round: r.round,
     phase: r.phase,
@@ -187,8 +206,11 @@ function view(r, p) {
     match: r.match,
     players: r.players.map((q) => ({
       id: q.id,
-      name: q.name,team:q.team,lives:q.lives,
-      reaction:q.reactionUntil>Date.now()?q.reaction:null,
+      fox: q.fox,
+      name: q.name,
+      team: q.team,
+      lives: q.lives,
+      reaction: q.reactionUntil > Date.now() ? q.reaction : null,
       bot: q.bot || null,
       avatar: q.avatar,
       out: q.out,
@@ -209,13 +231,28 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Referrer-Policy", "no-referrer");
   const pathname = req.url.split("?")[0];
-  const types = {webp:'image/webp',css:'text/css',js:'text/javascript',webmanifest:'application/manifest+json',png:'image/png'}
-  if(req.method==='GET' && /^(?:\/(?:hand[0-3]|coin[0-3]|rail0)\.webp|\/(?:game\.css|extras\.js|languages\.js|app\.webmanifest|sw\.js|icon192\.png|icon512\.png))$/.test(pathname)){
-    const file=__dirname+'/public'+pathname
-    if(!fs.existsSync(file)){res.writeHead(404);return res.end()}
-    res.setHeader('Content-Type',types[pathname.split('.').pop()])
-    if(pathname.endsWith('.webp'))res.setHeader('Cache-Control','public,max-age=86400')
-    return res.end(fs.readFileSync(file))
+  const types = {
+    webp: "image/webp",
+    css: "text/css",
+    js: "text/javascript",
+    webmanifest: "application/manifest+json",
+    png: "image/png",
+  };
+  if (
+    req.method === "GET" &&
+    /^(?:\/(?:hand[0-3]|coin[0-3]|rail0)\.webp|\/(?:game\.css|extras\.js|languages\.js|app\.webmanifest|sw\.js|icon192\.png|icon512\.png))$/.test(
+      pathname,
+    )
+  ) {
+    const file = __dirname + "/public" + pathname;
+    if (!fs.existsSync(file)) {
+      res.writeHead(404);
+      return res.end();
+    }
+    res.setHeader("Content-Type", types[pathname.split(".").pop()]);
+    if (pathname.endsWith(".webp"))
+      res.setHeader("Cache-Control", "public,max-age=86400");
+    return res.end(fs.readFileSync(file));
   }
   if (pathname === "/lonas-icon-v2.png" && req.method === "GET") {
     try {
@@ -253,46 +290,102 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.headers["sec-fetch-site"] === "cross-site")
       throw Error("Origem inválida");
+    req.setEncoding("utf8");
     let raw = "";
     for await (const c of req) {
       raw += c;
       if (raw.length > 100000) throw Error("Pedido demasiado grande");
     }
-    const a = JSON.parse(raw);
+    let a;
+    try {
+      a = JSON.parse(raw);
+    } catch {
+      throw Error("Pedido inválido");
+    }
     if (!a || typeof a.action !== "string") throw Error("Pedido inválido");
     let r, p;
     const name = String(a.name || "")
       .trim()
       .slice(0, 24);
-    if(a.action==='watch'){
-      r=rooms.get(String(a.code))
-      if(!r||r.queue||r.watchers.size>=40)throw Error('Sala indisponível')
-      p={watching:true,key:token(),id:crypto.randomUUID(),seen:Date.now()}
-      r.watchers.set(p.key,p)
-      return res.end(JSON.stringify({key:p.key,state:view(r,p)}))
+    if (["create", "quick", "join", "watch", "event"].includes(a.action))
+      limitEntry(req);
+    if (a.action === "watch") {
+      r = rooms.get(String(a.code));
+      if (!r || r.queue || r.watchers.size >= 40)
+        throw Error("Sala indisponível");
+      p = {
+        watching: true,
+        key: token(),
+        id: crypto.randomUUID(),
+        seen: Date.now(),
+      };
+      r.watchers.set(p.key, p);
+      return res.end(JSON.stringify({ key: p.key, state: view(r, p) }));
     }
-    if (['create','join','quick'].includes(a.action)) {
+    if (["create", "join", "quick", "event"].includes(a.action)) {
       if (!name) throw Error("Escreve o teu nome");
       const userId = await accountId(a.accessToken);
-      const quick=a.action==='quick'
-      if(quick)r=[...rooms.values()].find(x=>x.queue&&x.phase==='lobby'&&x.players.length===1&&Date.now()-x.players[0].seen<8000&&(!userId||x.players[0].userId!==userId))
-      if (a.action === "create"||quick&&!r) {
-        if(rooms.size>=2000)throw Error('Servidor cheio')
+      const fox = !!userId && a.fox === true && (await ownsFox(a.accessToken));
+      const quick = a.action === "quick";
+      const event = a.action === "event" ? String(a.value).toLowerCase() : null;
+      let eventSize;
+      if (a.action === "event") {
+        eventSize = await require("./events").checkEntry(
+          sb,
+          pub,
+          a.accessToken,
+          event,
+        );
+        r = [...rooms.values()].find((x) => x.event === event);
+        if (r && r.eventSize !== eventSize) throw Error("Inscrições alteradas");
+        if (r && r.phase !== "end") {
+          const player = r.players.find((q) => q.userId === userId);
+          if (player) {
+            heartbeat(r, player);
+            return res.end(
+              JSON.stringify({ key: player.key, state: view(r, player) }),
+            );
+          }
+        }
+      }
+      if (quick)
+        r = [...rooms.values()].find(
+          (x) =>
+            x.queue &&
+            x.phase === "lobby" &&
+            x.players.length === 1 &&
+            Date.now() - x.players[0].seen < 8000 &&
+            (!userId || x.players[0].userId !== userId),
+        );
+      if (a.action === "create" || ((quick || event) && !r)) {
+        if (rooms.size >= 2000) throw Error("Servidor cheio");
         let code;
         do {
           code = String(crypto.randomInt(100000, 1000000));
         } while (rooms.has(code));
         r = {
           code,
-          players: [],watchers:new Map(),queue:quick,seen:Date.now(),
+          players: [],
+          watchers: new Map(),
+          queue: quick,
+          event,
+          eventSize,
+          seen: Date.now(),
           phase: "lobby",
           round: 0,
           match: crypto.randomUUID(),
           chat: [],
         };
+        if (event) configure(r, "knockout");
         rooms.set(code, r);
-      } else if(!quick)r = rooms.get(String(a.code).toUpperCase());
-      if (!r || r.queue!==quick || r.phase !== "lobby" || r.players.length >= (r.mode==="knockout"?16:10))
+      } else if (!quick && !event) r = rooms.get(String(a.code).toUpperCase());
+      if (
+        !r ||
+        r.queue !== quick ||
+        r.event !== event ||
+        r.phase !== "lobby" ||
+        r.players.length >= (r.mode === "knockout" ? 16 : 10)
+      )
         throw Error("Sala indisponível");
       if (userId && r.players.some((q) => q.userId === userId))
         throw Error("Conta já está nesta sala");
@@ -300,6 +393,7 @@ const server = http.createServer(async (req, res) => {
         id: crypto.randomUUID(),
         key: token(),
         userId,
+        fox,
         name,
         avatar:
           typeof a.avatar === "string" &&
@@ -312,51 +406,77 @@ const server = http.createServer(async (req, res) => {
         coins: null,
         guess: null,
       };
-      r.players.push(p); heartbeat(r,p)
-      if(quick&&r.players.length===2){r.queue=false;next(r)}
+      r.players.push(p);
+      heartbeat(r, p);
+      if (event && r.players.length === eventSize) {
+        setup(r);
+        next(r);
+      }
+      if (quick && r.players.length === 2) {
+        r.queue = false;
+        next(r);
+      }
       if (!r.host) r.host = p.id;
       return res.end(JSON.stringify({ key: p.key, state: view(r, p) }));
     }
     r = rooms.get(a.code);
-    p = r?.players.find((q) => q.key === a.key)||r?.watchers.get(a.key);
+    p = r?.players.find((q) => q.key === a.key) || r?.watchers.get(a.key);
     if (!p) throw Error("Sessão inválida");
-    if((p.watching||r.queue)&&a.action!=='state')throw Error('Apenas observação')
-    heartbeat(r,p)
-    if(a.action!=='state'&&a.match&&(a.match!==r.match||a.round!==r.round))throw Error('Ronda terminada')
-    if(r.autoNext&&Date.now()>=r.autoNext)next(r)
+    if (
+      r.event &&
+      !["state", "coins", "guess", "lonas", "reaction"].includes(a.action)
+    )
+      throw Error("Apenas observação");
+    if ((p.watching || r.queue) && a.action !== "state")
+      throw Error("Apenas observação");
+    heartbeat(r, p);
+    if (
+      a.action !== "state" &&
+      a.match &&
+      (a.match !== r.match || a.round !== r.round)
+    )
+      throw Error("Ronda terminada");
+    if (r.autoNext && Date.now() >= r.autoNext) {
+      next(r);
+      scheduleBots(r);
+      return res.end(JSON.stringify({ state: view(r, p) }));
+    }
     const n = a.value;
-        if (Date.now() >= r.deadline) {
-          if (r.phase === "coins") {
-            for (const q of r.order)
-              if (q.coins === null)
-                q.coins = crypto.randomInt(r.round === 1 ? 1 : 0, 4);
-            r.phase = "guess";
-            r.deadline =
-              r.seconds === 0
-                ? Infinity
-                : Date.now() + (r.seconds ?? 15) * 1000;
-          } else if (r.phase === "guess") {
-            const q = r.order[r.turn];
-            q.guess = botGuess(r, q);
-            r.turn++;
-            r.deadline =
-              r.seconds === 0
-                ? Infinity
-                : Date.now() + (r.seconds ?? 15) * 1000;
-            if (r.turn === r.order.length) reveal(r);
-          }
-        }
+    if (Date.now() >= r.deadline) {
+      if (r.phase === "coins") {
+        for (const q of r.order)
+          if (q.coins === null)
+            q.coins = crypto.randomInt(r.round === 1 ? 1 : 0, 4);
+        r.phase = "guess";
+        r.deadline =
+          r.seconds === 0 ? Infinity : Date.now() + (r.seconds ?? 15) * 1000;
+      } else if (r.phase === "guess") {
+        const q = r.order[r.turn];
+        q.guess = botGuess(r, q);
+        r.turn++;
+        r.deadline =
+          r.seconds === 0 ? Infinity : Date.now() + (r.seconds ?? 15) * 1000;
+        if (r.turn === r.order.length) reveal(r);
+      }
+    }
+    scheduleBots(r);
     switch (a.action) {
-      case 'reaction':
-        if(!['👏','😂','🔥','🤝','😮'].includes(n)||p.reactionUntil>Date.now())throw Error('Aguarda um momento')
-        p.reaction=n;p.reactionUntil=Date.now()+2500
-        break
-      case 'state':
+      case "reaction":
+        if (
+          !["👏", "😂", "🔥", "🤝", "😮"].includes(n) ||
+          p.reactionUntil > Date.now()
+        )
+          throw Error("Aguarda um momento");
+        p.reaction = n;
+        p.reactionUntil = Date.now() + 2500;
+        break;
+      case "state":
         break;
       case "mode":
         if (p.id !== r.host || r.phase !== "lobby")
           throw Error("Definição inválida");
-        if(n!=='knockout'&&r.players.length>10)throw Error('Máximo de 10 neste modo')
+        if (n !== "knockout" && r.players.length > 10)
+          throw Error("Máximo de 10 neste modo");
         configure(r, n);
         break;
       case "target":
@@ -366,8 +486,10 @@ const server = http.createServer(async (req, res) => {
           ![1, 2, 3, 4, 5].includes(n)
         )
           throw Error("Definição inválida");
-        if (!["cup","teams","survival","knockout"].includes(r.mode)) r.mode = "custom";
-        if(['survival','knockout'].includes(r.mode))throw Error('Objetivo fixo')
+        if (!["cup", "teams", "survival", "knockout"].includes(r.mode))
+          r.mode = "custom";
+        if (["survival", "knockout"].includes(r.mode))
+          throw Error("Objetivo fixo");
         r.target = n;
         break;
       case "rematch":
@@ -379,12 +501,15 @@ const server = http.createServer(async (req, res) => {
         r.winner = null;
         r.result = null;
         for (const q of r.players) {
-          q.out = false;q.lives=null;q.team=null;
+          q.out = false;
+          q.lives = null;
+          q.team = null;
           q.score = 0;
           q.coins = null;
           q.guess = null;
         }
-        setup(r);next(r);
+        setup(r);
+        next(r);
         break;
       case "settings":
         if (
@@ -393,14 +518,15 @@ const server = http.createServer(async (req, res) => {
           ![0, 5, 15, 30, 60].includes(n)
         )
           throw Error("Definição inválida");
-        if (!["cup","teams","survival","knockout"].includes(r.mode)) r.mode = "custom";
+        if (!["cup", "teams", "survival", "knockout"].includes(r.mode))
+          r.mode = "custom";
         r.seconds = n;
         break;
       case "addbot": {
         if (
           p.id !== r.host ||
           r.phase !== "lobby" ||
-          r.players.length >= (r.mode==="knockout"?16:10) ||
+          r.players.length >= (r.mode === "knockout" ? 16 : 10) ||
           !["easy", "normal", "hard"].includes(n)
         )
           throw Error("Não é possível adicionar bot");
@@ -430,7 +556,8 @@ const server = http.createServer(async (req, res) => {
       case "start":
         if (p.id !== r.host || r.phase !== "lobby" || r.players.length < 2)
           throw Error("Não é possível iniciar");
-        setup(r);next(r);
+        setup(r);
+        next(r);
         break;
       case "coins":
         if (
@@ -467,7 +594,7 @@ const server = http.createServer(async (req, res) => {
         break;
       case "lonas":
         if (r.phase !== "lonas" || p.out) throw Error("LONAS indisponível");
-        if (r.order.length === 2||["teams","survival"].includes(r.mode)) {
+        if (r.order.length === 2 || ["teams", "survival"].includes(r.mode)) {
           finish(r, p);
         } else {
           award(r, p);
@@ -496,9 +623,13 @@ const server = http.createServer(async (req, res) => {
         r.roundWinner = null;
         r.winner = null;
         r.result = null;
-        r.phase = "lobby";r.bracket=null;r.champions=[];
+        r.phase = "lobby";
+        r.bracket = null;
+        r.champions = [];
         for (const q of r.players) {
-          q.out = false;q.lives=null;q.team=null;
+          q.out = false;
+          q.lives = null;
+          q.team = null;
           q.score = 0;
           q.coins = null;
           q.guess = null;
@@ -507,7 +638,7 @@ const server = http.createServer(async (req, res) => {
       default:
         throw Error("Ação inválida");
     }
-    if (r.phase === "end") await saveMatch(r);
+    if (r.phase === "end") void saveMatch(r);
     scheduleBots(r);
     res.end(JSON.stringify({ state: view(r, p) }));
   } catch (e) {

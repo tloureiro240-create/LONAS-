@@ -1,25 +1,103 @@
-.playing .hand-stage{width:80px}
-.pose,.playing .hand-money i{
- display:block;width:76px;height:76px;background:var(--hand) 0 0/1300% 100% no-repeat;
- filter:drop-shadow(0 3px 2px #0007)
+.playing .hand-stage {
+  width: 80px;
 }
-.hand-closed .pose{background-position:100% 0}
-.playing .hand-money{top:29px;gap:0}
-.playing .hand-money i{background:var(--metal) 0 0/1300% 100% no-repeat!important;width:21px;height:21px;margin:-1px;border:0;box-shadow:none;color:transparent!important;transform:none}
-.playing .hand-money i:after{display:none}
-@keyframes flexGrip{from{background-position:0 0}to{background-position:100% 0}}
-@keyframes toss{from{transform:translateY(-21px);background-position:0 0}to{transform:none;background-position:100% 0}}
-@media(prefers-reduced-motion:no-preference){
- html:not([data-motion=true]) .hand-closed .pose{animation:flexGrip .35s steps(12)}
- html:not([data-motion=true]) .hand-open .pose{animation:flexGrip .38s steps(12) reverse}
- html:not([data-motion=true]) .playing .hand-money i{animation:toss .44s steps(12) backwards}
+.pose,
+.playing .hand-money i {
+  display: block;
+  width: 76px;
+  height: 76px;
+  background: var(--hand) 0 0/1300% 100% no-repeat;
+  filter: drop-shadow(0 3px 2px #0007);
 }
-.in-game .playing:after{position:absolute;content:'';inset:-4%;pointer-events:none;background:url(/rail0.webp) center/100% 100%;filter:drop-shadow(0 5px 3px #160900aa)}
-.playing .player{z-index:1}
-.in-game .table.playing{background-image:radial-gradient(ellipse at 38% 30%,#ffffff18,transparent 58%,#0007),repeating-linear-gradient(105deg,#ffffff06 0 1px,transparent 1px 3px);background-color:#195037}
-[data-table=blue] .in-game .table.playing{background-color:#183c58}
-[data-table=red] .in-game .table.playing{background-color:#542633}
-[data-table=night] .in-game .table.playing{background-color:#322355}
-.reactions{text-align:center}
-.reactions button{background:#10291f;font-size:20px;padding:8px}
-body.in-game #error:not(:empty){position:fixed;bottom:5px;left:5%;width:90%;background:#17291f;padding:10px;z-index:40}
+.hand-closed .pose {
+  background-position: 100% 0;
+}
+.playing .hand-money {
+  top: 29px;
+  gap: 0;
+}
+.playing .hand-money i {
+  background: var(--metal) 0 0/1300% 100% no-repeat !important;
+  width: 21px;
+  height: 21px;
+  margin: -1px;
+  border: 0;
+  box-shadow: none;
+  color: transparent !important;
+  transform: none;
+}
+.playing .hand-money i:after {
+  display: none;
+}
+@keyframes flexGrip {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+@keyframes toss {
+  from {
+    transform: translateY(-21px);
+    background-position: 0 0;
+  }
+  to {
+    transform: none;
+    background-position: 100% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="true"]) .hand-closed .pose {
+    animation: flexGrip 0.35s steps(12);
+  }
+  html:not([data-motion="true"]) .hand-open .pose {
+    animation: flexGrip 0.38s steps(12) reverse;
+  }
+  html:not([data-motion="true"]) .playing .hand-money i {
+    animation: toss 0.44s steps(12) backwards;
+  }
+}
+.in-game .playing:after {
+  position: absolute;
+  content: "";
+  inset: -4%;
+  pointer-events: none;
+  background: url(/rail0.webp) center/100% 100%;
+  filter: drop-shadow(0 5px 3px #160900aa);
+}
+.playing .player {
+  z-index: 1;
+}
+.in-game .table.playing {
+  background-image:
+    radial-gradient(ellipse at 38% 30%, #ffffff18, transparent 58%, #0007),
+    repeating-linear-gradient(105deg, #ffffff06 0 1px, transparent 1px 3px);
+  background-color: #195037;
+}
+[data-table="blue"] .in-game .table.playing {
+  background-color: #183c58;
+}
+[data-table="red"] .in-game .table.playing {
+  background-color: #542633;
+}
+[data-table="night"] .in-game .table.playing {
+  background-color: #322355;
+}
+.reactions {
+  text-align: center;
+}
+.reactions button {
+  background: #10291f;
+  font-size: 20px;
+  padding: 8px;
+}
+body.in-game #error:not(:empty) {
+  position: fixed;
+  bottom: 5px;
+  left: 5%;
+  width: 90%;
+  background: #17291f;
+  padding: 10px;
+  z-index: 40;
+}
