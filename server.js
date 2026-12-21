@@ -84,7 +84,7 @@ function finish(r, w) {
       if (r.phase === "end") return;
     } else if (r.order.length === 2) {
       w.score++;
-      if (w.score === (r.target ?? 3)) {
+      if (r.target !== 0 && w.score === (r.target ?? 3)) {
         award(r, w);
         return;
       }
@@ -483,7 +483,7 @@ const server = http.createServer(async (req, res) => {
         if (
           p.id !== r.host ||
           r.phase !== "lobby" ||
-          ![1, 2, 3, 4, 5].includes(n)
+          ![1, 3, 5, 10, 0].includes(n)
         )
           throw Error("Definição inválida");
         if (!["cup", "teams", "survival", "knockout"].includes(r.mode))
@@ -613,7 +613,10 @@ const server = http.createServer(async (req, res) => {
         r.chat = r.chat.slice(-30);
         break;
       case "restart":
-        if (p.id !== r.host || r.phase !== "end")
+        if (
+          p.id !== r.host ||
+          (r.phase !== "end" && !(r.target === 0 && r.phase === "result"))
+        )
           throw Error("Aguarda o anfitrião");
         if (podium(r)?.[0].wins >= 3) r.points.clear();
         r.round = 0;

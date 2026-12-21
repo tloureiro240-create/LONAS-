@@ -219,3 +219,26 @@ test("calendar checks membership, blocks ordinary joins and starts once the rost
   assert.equal(game.players.filter((p) => !p.out).length, 2);
   assert.equal(game.host, false);
 });
+test("duel goals and unlimited scoring", async () => {
+  for (const target of [1, 3, 5, 10, 0]) {
+    const [a, b] = await pair();
+    await assert.rejects(api(b, "target", target));
+    for (const n of [2, 4, 11, -1]) await assert.rejects(api(a, "target", n));
+    await api(a, "target", target);
+    let state = await api(a, "start");
+    assert.equal(state.target, target);
+    for (let i = 1; i <= (target || 11); i++) {
+      if (i > 1) await api(a, "next");
+      await api(a, "coins", 1);
+      await api(b, "coins", 1);
+      for (const p of i % 2 ? [a, b] : [b, a])
+        state = await api(p, "guess", p === a ? 2 : 1);
+      assert.equal(state.players[0].score, i);
+      assert.equal(state.phase, i === target ? "end" : "result");
+    }
+    if (!target) {
+      await assert.rejects(api(b, "restart"));
+      assert.equal((await api(a, "restart")).phase, "lobby");
+    }
+  }
+});

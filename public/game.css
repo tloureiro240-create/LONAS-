@@ -1055,3 +1055,87 @@ body:not(.in-game) .game-controls .bot-options button {
     transition: none;
   }
 }
+
+/* Reveal: one clear sum, distinct coin silhouettes on every skin. */
+.round-banner .total-coins {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 12px auto;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 20px;
+  border: 1px solid #deb563;
+  border-radius: 20px;
+  color: #ffdf91;
+  background: linear-gradient(110deg, #061914, #11392a, #061914);
+  box-shadow:
+    inset 0 1px #fff2,
+    0 5px 16px #0004;
+  font-size: clamp(13px, 3vw, 18px);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.total-coins strong {
+  font: 900 clamp(42px, 12vw, 66px)/1.15 system-ui;
+  color: #fff4bc;
+  text-shadow:
+    0 2px #ad6919,
+    0 0 20px #ffc44d66;
+}
+.playing .hand-open .pose {
+  scale: 1.28;
+  translate: 0 -7px;
+}
+.playing .hand-money {
+  top: 26px;
+  gap: 3px;
+  align-items: center;
+}
+.playing .hand-money i {
+  width: 25px;
+  height: 25px;
+  margin: 0;
+  background: radial-gradient(
+    circle at 30% 20%,
+    #fffac2,
+    var(--face, #ffd530) 44%,
+    var(--edge-coin, #cb7700)
+  ) !important;
+  border: 2px solid #fff3bd !important;
+  box-shadow:
+    0 0 0 2px #382110,
+    inset 0 0 0 1.6px #754310,
+    0 4px 0 #492504,
+    0 6px 5px #0009;
+  color: #482309 !important;
+  font:
+    900 17px/1 Georgia,
+    serif;
+  text-shadow: 0 1px 0 #fffbd6;
+}
+.playing .hand-money[data-count="3"] {
+  top: 9px;
+  padding-bottom: 24px;
+}
+.hand-money[data-count="3"] i:last-child {
+  position: absolute;
+  left: 14px;
+  bottom: 0;
+}
+[data-coin="silver"] {
+  --face: #edfaff;
+  --edge-coin: #889bab;
+}
+[data-coin="bronze"] {
+  --face: #ffa669;
+  --edge-coin: #c46727;
+}
+[data-coin="ice"] {
+  --face: #77eafa;
+  --edge-coin: #348dc6;
+}
+body:not(.in-game) .bot-tools .bot-options button:last-child {
+  white-space: normal;
+}
