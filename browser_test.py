@@ -25,6 +25,11 @@ try:
   click('Iniciar partida')
   p.wait_for_selector('.pick')
   assert p.evaluate('document.documentElement.scrollWidth')<=390
+  assert not p.locator('#account-panel').is_visible()
+  assert not p.locator('header').is_visible()
+  p.locator('.invitebar [aria-label="Definições"]').click()
+  assert p.locator('#leave-game').is_visible()
+  click('Fechar')
   for width in [320,390,1280]:
    p.set_viewport_size({"width":width,"height":850})
    for count in range(2,11):
@@ -35,7 +40,7 @@ try:
       render()
       const table=document.querySelector(".playing").getBoundingClientRect()
       const seats=[...document.querySelectorAll(".playing .player")].map(el=>el.getBoundingClientRect())
-      const ok=table.width===table.height && table.left>=0 && table.right<=innerWidth && seats.every((a,i)=>seats.slice(i+1).every(b=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))
+      const ok=table.width>table.height && table.left>=0 && table.right<=innerWidth && seats.every((a,i)=>seats.slice(i+1).every(b=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top))
       s=original;render();return ok
     }""",count),(width,count)
 
@@ -54,7 +59,7 @@ try:
   p.route('https://*.supabase.co/**',mock)
   p.evaluate("localStorage.setItem('lonasAccount',JSON.stringify({access_token:'test'}))")
   p.reload()
-  p.get_by_text('Cancelar inscrição',exact=True).wait_for()
+  p.get_by_text('Cancelar inscrição',exact=True).wait_for(state='attached')
   assert p.evaluate('JSON.parse(localStorage.lonasAccount).access_token')=='test'
   assert not errors,errors
   print('OK')

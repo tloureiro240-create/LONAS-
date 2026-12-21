@@ -1,7 +1,7 @@
 # LONAS Online · feature/club
 
 ## Implementado e verificado localmente
-- [x] Mesa circular de 2 a 10 lugares com o jogador local em baixo. Testada a 320, 390 e 1280 px.
+- [x] Mesa oval de póquer e ecrã dedicado à partida. Duelo lado a lado, restantes salas com o jogador local em baixo. Testada a 320, 390 e 1280 px.
 - [x] Taça por sala. O primeiro a ganhar três jogos vence. Voltar à sala encerra a série. A classificação dura enquanto o servidor mantiver a sala em memória.
 - [x] Modos Relâmpago (1 vitória, 5 s) e Maratona (5 vitórias, 30 s). O clássico mantém 3 vitórias e 15 s.
 - [x] Seis missões com 10 moedas cada. A loja permite comprar e equipar três acabamentos. Histórico, saldo e escolhas são locais, partilhados por quem usa o mesmo perfil do navegador e editáveis pelo utilizador. Sem valor monetário.

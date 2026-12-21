@@ -78,6 +78,43 @@ html[data-finish]:not([data-finish=base]) .player{box-shadow:inset 0 0 0 1px var
 @media(max-width:600px){
   .table.playing{width:calc(100% + 24px);margin-inline:-12px;border-width:5px}
 }
+body.in-game{padding:0}
+.duel .table-mark{visibility:hidden}
+.duel .table-mark::after{content:"♦";visibility:visible;position:absolute;inset:0;display:grid;place-items:center;font-size:6cqi}
+.in-game .phase-status{min-height:0;margin:6px 0;font-size:12px}
+.in-game .play-panel p{line-height:1.15}
+.in-game .play-panel small{display:block;line-height:1.25}
+.in-game header,.in-game #account-panel,.in-game #error:empty,
+.in-game main #app>button,.in-game .invitebar+.gold,
+body.in-game>.settings-toggle,body:not(.in-game) #leave-game{display:none}
+.in-game main{padding: max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.in-game #app>section{margin:0 auto 10px;padding:10px}
+.in-game .invitebar{margin:0;flex-wrap:wrap}
+.in-game .round-banner{margin:6px 0 0;padding:7px}
+.in-game .final-title{margin:4px 0}
+.in-game .table.playing{
+  aspect-ratio:1.16;margin:18px auto;width:min(98%,720px);
+  border:5px double var(--rim,#e4bb6a);border-radius:50% / 49%;
+  box-shadow:0 0 0 4px #362315,0 0 0 6px #956638,0 5px 0 6px #422712,
+    0 10px 16px #000b,inset 0 0 0 4px #091c16aa,inset 0 0 30px #0009
+}
+.in-game .table.duel{aspect-ratio:1.62;border-radius:32% / 50%;max-width:620px}
+.duel::before{border-radius:inherit;inset:6% 4%;opacity:1}
+.duel .player{height:66%;width:36%;border-radius:24%;font-size:clamp(12px,4.4cqi,20px)}
+.duel .hand-stage{max-height:58px}
+.duel .table-mark{inset:35% 44%;font-size:3cqi;border:0;box-shadow:none}
+.duel .table-mark span{display:none}
+.in-game .phase-banner{margin-bottom:2px;padding:9px 5px}
+.in-game .turn-timer{padding:6px}
+@media(max-width:600px){
+  .in-game .invitebar button{padding:4px;min-height:30px}
+  .in-game .invitebar{font-size:10px;gap:3px}
+  .in-game .play-panel p{min-height:45px;margin:2px 0 4px}
+  .in-game .play-panel{padding:8px}
+  .in-game .play-panel h2{margin:5px 0}
+  .in-game .phase-banner{font-size:12px}
+  .in-game .final-sub{font-size:10px}
+}
 </style>
 <div id="result-edge" aria-hidden="true"></div><main>
 <header>
@@ -88,7 +125,7 @@ html[data-finish]:not([data-finish=base]) .player{box-shadow:inset 0 0 0 1px var
 <section id="account-panel"><h2>👤 A tua conta LONAS</h2><p id="account-status">Joga como convidado ou entra na tua conta.</p><div id="account-fields"><input id="account-email" type="email" autocomplete="email" placeholder="E-mail"><input id="account-password" type="password" autocomplete="current-password" placeholder="Palavra-passe (mínimo 8 caracteres)"><div class="bot-options"><button onclick="accountAction('login')">Entrar</button><button onclick="accountAction('signup')">Criar conta</button><button onclick="accountAction('recover')">Recuperar palavra-passe</button></div></div><button id="account-logout" hidden onclick="accountAction('logout')">Terminar sessão</button><div id="account-ranking"></div></section><div id="app"></div>
 <p id="error" role="alert"></p>
 </main>
-<button class="settings-toggle" onclick="settings()" aria-label="Definições">⚙️</button><dialog id="settings"><h2>Definições</h2><label>Volume <input type="range" min="0" max="100" id="vol" oninput="savePref('volume',this.value)"></label><label>Moedas <select id="coin" onchange="savePref('coin',this.value)"><option value="gold">Ouro</option><option value="silver">Prata</option><option value="bronze">Bronze</option></select></label><label>Mesa <select id="table" onchange="savePref('table',this.value)"><option value="green">Verde</option><option value="blue">Azul</option><option value="red">Bordô</option></select></label><label>Tom das mãos <select id="skin" onchange="savePref('skin',this.value)"><option value="#e4ae78">Claro</option><option value="#b87949">Médio</option><option value="#75452f">Escuro</option></select></label><label><input type="checkbox" id="contrast" onchange="savePref('contrast',this.checked)"> Alto contraste</label><label><input type="checkbox" id="motion" onchange="savePref('motion',this.checked)"> Reduzir animações</label><label><input type="checkbox" id="large" onchange="savePref('large',this.checked)"> Texto maior</label><label><input type="checkbox" id="haptic" onchange="savePref('haptic',this.checked)"> Vibração</label><button onclick="cue(660,.25)">Testar som</button><button onclick="settings()">Fechar</button></dialog><script>
+<button class="settings-toggle" onclick="settings()" aria-label="Definições">⚙️</button><dialog id="settings"><h2>Definições</h2><label>Volume <input type="range" min="0" max="100" id="vol" oninput="savePref('volume',this.value)"></label><label>Moedas <select id="coin" onchange="savePref('coin',this.value)"><option value="gold">Ouro</option><option value="silver">Prata</option><option value="bronze">Bronze</option></select></label><label>Mesa <select id="table" onchange="savePref('table',this.value)"><option value="green">Verde</option><option value="blue">Azul</option><option value="red">Bordô</option></select></label><label>Tom das mãos <select id="skin" onchange="savePref('skin',this.value)"><option value="#e4ae78">Claro</option><option value="#b87949">Médio</option><option value="#75452f">Escuro</option></select></label><label><input type="checkbox" id="contrast" onchange="savePref('contrast',this.checked)"> Alto contraste</label><label><input type="checkbox" id="motion" onchange="savePref('motion',this.checked)"> Reduzir animações</label><label><input type="checkbox" id="large" onchange="savePref('large',this.checked)"> Texto maior</label><label><input type="checkbox" id="haptic" onchange="savePref('haptic',this.checked)"> Vibração</label><button onclick="cue(660,.25)">Testar som</button><button onclick="settings()">Fechar</button><button id="leave-game" onclick="clearSession();location.reload()">Sair neste dispositivo</button></dialog><script>
 let s=null,key=localStorage.getItem('lonasKey'),code=localStorage.getItem('lonasCode'),busy=false,tab='create',draftName=localStorage.getItem('lonasName')||'',draftCode='';
 let lastEffect='',history=JSON.parse(localStorage.getItem('lonasHistory')||'[]');
 function clearSession(){localStorage.removeItem('lonasKey');localStorage.removeItem('lonasCode')}
@@ -133,7 +170,7 @@ if(JSON.stringify(s)!==JSON.stringify(d.state)){
 const chat=document.querySelector('#msg')?.value||'';
 const old=s;s=d.state;
 render();effects(old,s);
-if(s.phase==='coins'&&old?.phase!=='coins')app.querySelector('.playing').scrollIntoView({block:'start'})
+if(s.phase==='coins'&&old?.phase!=='coins')window.scrollTo(0,0)
 if(document.querySelector('#msg'))document.querySelector('#msg').value=chat
 }
 err.textContent=''
@@ -204,6 +241,7 @@ function showClub(){
 }
 applyFinish()
 function render(){
+document.body.classList.toggle('in-game',!!s&&s.phase!=='lobby')
 const modeNames=modeLabels()
 const edge=document.querySelector('#result-edge');edge.className='';if(s&&['result','end'].includes(s.phase)){const w=winnerId(s),self=s.players.find(p=>p.id===s.me);if(w===s.me)edge.className='win';else if(w&&(!self?.out||s.phase==='end'))edge.className='loss'}
 if(!s){
@@ -223,6 +261,7 @@ const playing=s.phase!=='lobby'
 const size=[0,0,29,27,26,25,24,23,22,20,18][s.players.length]
 function seat(i){
   if(!playing)return ''
+  if(s.players.length===2)return 'top:50%;left:'+(s.players[i]===me?26:74)+'%'
   const angle=(i-s.players.indexOf(me))*2*Math.PI/s.players.length
   const radius=49-size/2
   return 'left:'+(50-radius*Math.sin(angle))+'%;top:'+(50+radius*Math.cos(angle))+'%'
@@ -249,11 +288,11 @@ if(s.phase==='result')controls='';
 if(s.phase==='end')controls='';
 
 app.innerHTML=`<section>
-<div class="invitebar"><span class="invitecode">Código <b>${esc(s.code||code)}</b></span><button onclick="copyCode()" aria-label="Copiar código" title="Copiar código">⧉ Copiar</button><button onclick="shareCode()" aria-label="Partilhar convite" title="Partilhar convite">↗ Partilhar</button><span class="invitecount">Sala ${s.players.length}/10</span></div>
+<div class="invitebar"><span class="invitecode">Código <b>${esc(s.code||code)}</b></span><button onclick="copyCode()" aria-label="Copiar código" title="Copiar código">⧉ Copiar</button><button onclick="shareCode()" aria-label="Partilhar convite" title="Partilhar convite">↗ Partilhar</button><span class="invitecount">Sala ${s.players.length}/10</span>${playing?'<button onclick="settings()" aria-label="Definições">⚙️</button>':''}</div>
 <div class="gold">${modeNames[s.mode]} · ${s.seconds?s.seconds+' s':'∞'} · ${s.target} 🏆</div>
-${s.podium?`<p>🏆 ${words()[3]} · ${words()[17]}</p><ol>${s.podium.map(p=>`<li>${esc(p.name)} · ${p.wins}/3 ${p.wins===3?'🏆':''}</li>`).join('')}</ol>`:''}
+${s.podium&&(!playing||s.phase==='end')?`<p>🏆 ${words()[3]} · ${words()[17]}</p><ol>${s.podium.map(p=>`<li>${esc(p.name)} · ${p.wins}/3 ${p.wins===3?'🏆':''}</li>`).join('')}</ol>`:''}
 <div class="round-banner ${decisive&&s.round?'final-banner':''}"><div class="round-label">${s.round?'RONDA '+s.round:'SALA DE ESPERA'}</div>${final&&s.round?`<div class="final-title">${decisive?'🏆 GRANDE FINAL':'DUELO FINAL'}</div><div class="final-sub">MELHOR DE ${2*(s.target??3)-1} · PRIMEIRO A ${s.target??3} VITÓRIAS</div>${roundWinner?`<div class="round-winner" role="status">🏆 ${esc(roundWinner.name)} venceu ${s.phase==='end'?'o jogo':'esta partida'}!</div>`:s.phase==='result'?'<div class="round-winner">Ninguém acertou nesta partida</div>':''}`:''}${['result','end'].includes(s.phase)?`<div class="inline-result">${!final?`<div class="round-winner">${esc(s.phase==='end'?s.winner+' venceu o jogo!':s.result)}</div>`:''}<div class="total-coins">Total: ${s.total} moedas</div>${s.phase==='result'?(s.host?btn('Próxima ronda','next'):'<small>A aguardar próxima ronda</small>'):(s.host?btn(s.podium?(s.podium[0].wins===3?words()[18]:words()[19]):'Desforra imediata','rematch')+btn('Voltar à sala','restart'):'')}</div>`:''}</div>
-<div class="table ${playing?'playing':''}" style="--seat:${size}%;--size:${size}">
+<div class="table ${playing?(s.players.length===2?'playing duel':'playing'):''}" style="--seat:${size}%;--size:${size}">
 ${playing?`<div class="table-mark">LONAS<span>${s.total!=null?'Σ '+s.total:'Ronda '+s.round}</span></div>`:''}
 ${s.players.map((p,i)=>`<div style="${seat(i)}" title="${esc(p.name)}" class="player ${p.out?'out':''}${resultClass(p)}">
 <div class="hand-stage ${['result','end','lonas'].includes(s.phase)&&p.coins!==null?'hand-open':p.ready?'hand-closed':''}" aria-label="${['result','end','lonas'].includes(s.phase)&&p.coins!==null?'Mão aberta com '+p.coins+' moedas':p.ready?'Mão fechada':'A aguardar'}">${['result','end','lonas'].includes(s.phase)&&p.coins!==null?`<span class="hand-palm">${handArt(true)}</span><span class="hand-money">${Array.from({length:p.coins},()=>'<i>L</i>').join('')}</span>`:p.out?'✓':p.ready?handArt(false):'◉'}</div>
@@ -267,7 +306,7 @@ ${controls?`<section class="game-controls">${me.out&&s.phase!=='end'?'<div class
 <button onclick="clearSession();location.reload()">Sair neste dispositivo</button>`
 if(playing){
   const table=app.querySelector('.playing')
-  const fit=()=>table.style.setProperty('--scale',Math.min(1,table.clientWidth*size/100/180))
+  const fit=()=>table.style.setProperty('--scale',Math.min(1,table.clientHeight*(s.players.length===2?0.66:size/100)/175))
   fit()
   window.onresize=fit
 }else window.onresize=null
