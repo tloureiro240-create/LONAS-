@@ -41,3 +41,8 @@ A versão de referência é `0be2bdc`. O ramo `season` contém a atualização e
 2. Confirmar com contas de ensaio a gravação através de record_lonas_match, os privilégios, a atualização de saldo, os convites e um evento. Verificar instalação e ecrã inteiro em iOS e Android físicos.
 3. Aplicar a migração no projeto de produção antes de integrar o ramo em main. O Render publica automaticamente. Usar o serviço existente e manter SUPABASE_SECRET_KEY apenas no servidor. Escolher uma altura sem jogos ativos.
 4. Confirmar no site público um duelo e a abertura da loja. Se necessário, repor o código de 0be2bdc mantendo as tabelas novas para preservar saldos.
+
+## 6. Atualização gráfica
+- [x] Emblema de três moedas, tipografia dourada, fundo de feltro, menus de conta recolhíveis e disposição em duas colunas para computador.
+- [x] Mãos maiores, realce do turno, estados de seleção e de resultado, iniciais na sala, prévias na loja e pódio nas classificações.
+- [x] Com o mesmo ambiente de browser_test.py, executar `python responsive_test.py` para verificar a largura da página e dos botões em seis tamanhos, quatro línguas e três ecrãs.

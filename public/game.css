@@ -101,3 +101,957 @@ body.in-game #error:not(:empty) {
   padding: 10px;
   z-index: 40;
 }
+
+/* LONAS • felt, enamel and brass */
+:root {
+  --gold: #f3cf86;
+  --light: #fff4db;
+  --muted: #b1c8bf;
+  --line: #c5dec52e;
+  --surface: linear-gradient(145deg, #133d32f5, #092820f5 74%);
+  --brass: linear-gradient(173deg, #ffedae 0%, #f4cb76 46%, #dfac51 100%);
+  --shade: 0 10px 24px #010f0b4d, inset 0 1px #ffffff0f;
+  --serif: Georgia, "Times New Roman", serif;
+  color-scheme: dark;
+}
+body {
+  background:
+    radial-gradient(ellipse at 50% 6%, #16604e88, transparent 58%),
+    repeating-linear-gradient(45deg, #c8ffe803 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, #c8ffe803 0 1px, transparent 1px 5px),
+    #041b17;
+  background-attachment: fixed;
+  color: var(--light);
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+main:has(.home) {
+  background: none;
+  max-width: 660px;
+}
+main:has(.home) header,
+header {
+  margin: 2px auto 16px;
+}
+main:has(.home) header small,
+header small {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 3px;
+  color: #c9e2d7;
+}
+main:has(.home) h1,
+h1 {
+  font: 700 clamp(46px, 10vw, 64px)/1.1 var(--serif);
+  letter-spacing: 0.11em;
+  padding-left: 0.11em;
+  background: linear-gradient(#fff5c8 14%, #f5c66f 56%, #bd8135 90%);
+  color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 3px 1px #0006);
+}
+section,
+.home-room,
+.home-history,
+.home-rules,
+#account-panel,
+dialog {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shade);
+}
+button,
+.home-room .big,
+.home-room .tabs button.selected {
+  background: var(--brass);
+  border: 1px solid #ffdc8c;
+  color: #292011;
+  box-shadow:
+    inset 0 1px #fff7,
+    0 2px #845624,
+    0 4px 8px #0002;
+  border-radius: 12px;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+  font-weight: 750;
+}
+button:enabled:hover {
+  filter: brightness(1.09);
+}
+button:enabled:active {
+  transform: translateY(2px);
+}
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #ffdf97;
+  outline-offset: 3px;
+}
+input,
+select,
+dialog select,
+.home-room input {
+  background: #051e19;
+  color: #fff4da;
+  border: 1px solid #517267;
+  box-shadow: inset 0 3px 7px #0002;
+  border-radius: 12px;
+  padding: 12px;
+}
+input::placeholder {
+  color: #92aea4;
+}
+button.settings-toggle,
+.invitebar button,
+.bot-options button,
+.home-room > button:not(.big),
+#account-ranking button,
+dialog button,
+.reactions button,
+#app > button {
+  background: linear-gradient(#1b493c, #10362d);
+  color: var(--gold);
+  border: 1px solid #72988460;
+  box-shadow:
+    0 2px 3px #0003,
+    inset 0 1px #fff1;
+}
+.settings-toggle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.gear {
+  font-size: 21px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+#account-panel {
+  max-width: 620px;
+  margin: 0 auto 10px;
+  padding: 0 16px;
+  overflow-wrap: anywhere;
+}
+#account-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #f9e3b2;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 13px 0;
+  cursor: pointer;
+  list-style: none;
+}
+#account-panel > summary:after {
+  content: "+";
+  margin-left: auto;
+  font-size: 18px;
+}
+#account-panel[open] > summary:after {
+  content: "−";
+}
+#account-panel[open] {
+  padding-bottom: 16px;
+}
+.account-icon {
+  position: relative;
+  width: 20px;
+  height: 20px;
+}
+.account-icon:before,
+.account-icon:after {
+  content: "";
+  position: absolute;
+  border: 1.6px solid currentColor;
+}
+.account-icon:before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  left: 5px;
+}
+.account-icon:after {
+  width: 16px;
+  height: 7px;
+  bottom: 0;
+  border-radius: 10px 10px 3px 3px;
+}
+#account-status,
+#account-ranking p,
+.muted,
+.training p {
+  color: var(--muted);
+  font-size: 14px;
+}
+#account-ranking section {
+  background: #031d1966;
+  padding: 14px;
+}
+#account-ranking h3,
+.home h2,
+dialog h2,
+.game-controls h2 {
+  color: var(--light);
+}
+#account-ranking ol,
+.inline-result + ol {
+  padding-left: 26px;
+}
+#account-ranking li {
+  padding: 9px;
+  border-bottom: 1px solid var(--line);
+}
+#account-ranking li::marker {
+  font-weight: bold;
+  color: var(--gold);
+}
+#account-ranking button,
+#club button,
+.bot-options button {
+  padding: 10px;
+  margin: 2px;
+  font-size: 14px;
+}
+#account-ranking details,
+#account-ranking summary {
+  margin: 12px 0;
+  color: var(--gold);
+  cursor: pointer;
+}
+.home-intro {
+  padding: 0 0 4px;
+}
+.home-coins {
+  padding: 2px 0 0;
+  filter: drop-shadow(0 9px 5px #0005);
+}
+.home-coins svg {
+  height: auto;
+  width: min(78%, 300px);
+}
+.home-intro h2 {
+  font: 700 clamp(22px, 6.2vw, 32px)/1.2 var(--serif);
+  margin: 7px 0;
+  color: #ffedc8;
+}
+.home-intro p,
+.training p {
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 5px 0 12px;
+}
+.home-room {
+  border-color: #be985b88;
+  padding: 16px;
+}
+.home-room .tabs {
+  background: #041e19;
+  padding: 4px;
+  gap: 2px;
+  margin: 0 0 16px;
+  border: 1px solid #ffffff0c;
+}
+.home-room .tabs button {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  padding: 11px 3px;
+  font-size: 14px;
+}
+.home-room .tabs button.selected,
+.bot-options button.chosen {
+  background: #2a5947;
+  color: #ffe4a8;
+  box-shadow:
+    0 2px 6px #0003,
+    inset 0 1px #ffffff1f;
+}
+.bot-options button.chosen {
+  border-color: var(--gold);
+}
+.home-room h2,
+.training h2,
+.home-history h2 {
+  font-size: 18px;
+  margin: 0 0 2px;
+}
+.home-room input {
+  padding: 13px 14px;
+}
+.home-room .muted {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.home-room > button,
+.home-room button.big {
+  width: 100%;
+  margin: 5px 0;
+  min-height: 44px;
+}
+.home-room button.big {
+  min-height: 48px;
+}
+.home-room > button[onclick*="quick"]:before {
+  content: "✦";
+  margin-right: 8px;
+}
+.home details,
+.home #club {
+  margin-top: 0;
+  font-size: 14px;
+}
+.home section:has(#club) {
+  padding: 16px;
+}
+.home-stats div {
+  background: #061f1b;
+  border: 1px solid var(--line);
+}
+.home-stats strong {
+  font: 700 29px var(--serif);
+  margin-bottom: 5px;
+}
+#club progress,
+.xp progress {
+  accent-color: var(--gold);
+  height: 9px;
+}
+#club > div {
+  padding: 5px 0;
+}
+#club button.sample {
+  border-bottom: 5px solid var(--rim, #498867);
+}
+dialog {
+  padding: 20px;
+  border-color: #ac8b54;
+}
+dialog::backdrop {
+  background: #00120edb;
+  backdrop-filter: blur(5px);
+}
+dialog label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+dialog input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--gold);
+}
+dialog input[type="range"] {
+  accent-color: var(--gold);
+}
+dialog #leave-game {
+  color: #ffb6a2;
+}
+.table:not(.playing) {
+  border-radius: 20px;
+  border: 1px solid #d5b67270;
+  padding: 12px;
+  background: #031c17;
+}
+.table:not(.playing) .player {
+  background: linear-gradient(160deg, #1d503f, #0c3028);
+  border-color: #bbdbbf30;
+}
+.table:not(.playing) .hand-stage {
+  height: 42px;
+}
+.table:not(.playing) small {
+  display: block;
+  letter-spacing: 0.5px;
+}
+.table:not(.playing) .gold {
+  display: none;
+}
+.bot-tools {
+  padding: 16px;
+  background: #041e1844;
+}
+.bot-tools .bot-options {
+  margin: 8px 0 16px;
+}
+.bot-tools b {
+  color: #ffe0a6;
+  font-size: 14px;
+}
+.bot-dot {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 3px;
+  background: #9bdccb;
+  margin: 0 5px 1px 0;
+}
+/* Match */
+.in-game main {
+  max-width: 820px;
+}
+.in-game #app > section:first-child {
+  background: radial-gradient(ellipse at 50% 70%, #1d5143, #0a2b24 71%);
+  border-color: #e4bf783b;
+}
+.in-game .round-banner {
+  border: 0;
+  background: transparent;
+  padding: 9px 2px 6px;
+}
+.round-label {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: var(--gold);
+}
+.round-label:before,
+.round-label:after {
+  content: "";
+  display: inline-block;
+  width: 42px;
+  height: 1px;
+  vertical-align: middle;
+  background: linear-gradient(90deg, transparent, #e6bf77);
+  margin: 0 12px;
+}
+.round-label:after {
+  transform: rotate(180deg);
+}
+.final-title {
+  font: 700 clamp(25px, 6.6vw, 36px)/1.15 var(--serif);
+  letter-spacing: 0.045em;
+  color: #fff4d8;
+}
+.final-sub {
+  color: #c2dacf;
+}
+.invitebar {
+  padding: 0 0 7px;
+  border-bottom: 1px solid var(--line);
+}
+.invitebar button {
+  color: #d2eddf;
+  font-weight: 650;
+}
+.invitebar button:last-child {
+  border-radius: 50%;
+  width: 30px;
+}
+.invitebar .gear {
+  font-size: 17px;
+}
+.playing .player {
+  background: radial-gradient(ellipse at 45% 21%, #1b4a3e, #08241e 82%);
+  border: 1px solid #d6efda50;
+  box-shadow:
+    0 5px 12px #0005,
+    inset 0 1px #fff1;
+}
+.duel .player {
+  border-radius: 30% 30% 24% 24% / 34% 34% 23% 23%;
+  line-height: 1.18;
+}
+.playing .player.mine {
+  outline: 1px solid #edc67c;
+  outline-offset: 2px;
+}
+html body.in-game .playing .player.current {
+  background: radial-gradient(ellipse at 50% 0%, #336853, #113c2e);
+  box-shadow:
+    0 0 12px #ffdc8599,
+    inset 0 0 16px #f4cb641c !important;
+  border-color: #ffe8a6;
+}
+.player.current:before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  background: #ffe5a0;
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px #f4b859;
+}
+.playing .player .gold {
+  color: #f4d395;
+  font-size: 0.94em;
+}
+.duel .player > span {
+  font-size: 0.88em;
+  color: #d4e4dc;
+  font-weight: 600;
+}
+.pending {
+  display: block;
+  width: 0.76em;
+  height: 0.76em;
+  border: 1px solid #efce8199;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 4px #0f3329,
+    inset 0 0 0 5px #efce8166;
+  background: radial-gradient(circle, #ffe599 0 15%, #d1a153 17%, #184536 22%);
+}
+.table:not(.playing) .pending {
+  font-size: 28px;
+}
+.playing .hand-closed .pose {
+  scale: 1.42;
+  translate: 0 -4px;
+}
+.playing .hand-open .pose {
+  scale: 1.13;
+}
+.playing .hand-money i {
+  font: 900 12px/1 var(--serif);
+  color: #623c13 !important;
+  text-shadow: 0 1px #ffedb9;
+}
+.in-game .playing:before {
+  opacity: 0.6;
+  background: repeating-linear-gradient(
+    -40deg,
+    #f9fffa0d 0 1px,
+    transparent 1px 3px
+  );
+  border: 1px dashed #fff3be8c;
+}
+.in-game .table.duel {
+  border-radius: 35% / 50%;
+  background-clip: padding-box;
+}
+.table-mark strong {
+  font: inherit;
+}
+.duel .table-mark:after {
+  color: #ffdc86;
+  text-shadow: 0 2px #09241b;
+}
+.in-game .phase-banner {
+  background: linear-gradient(90deg, transparent, #26705066, transparent);
+  color: #ddfdec;
+  border-bottom: 1px solid #c1e6d722;
+  border-radius: 0;
+  font-size: clamp(11px, 3vw, 15px);
+  letter-spacing: 1.15px;
+}
+.in-game .turn-timer {
+  color: #b4cfc5;
+  font-size: 13px;
+  padding: 7px;
+}
+#turn-clock {
+  color: #ffdc92;
+  display: inline-block;
+  min-width: 42px;
+  font-size: 15px;
+}
+.play-panel.pick {
+  background: linear-gradient(150deg, #174538, #0a3027);
+  border-color: #70b09740;
+}
+.play-panel.prediction {
+  background: linear-gradient(150deg, #45351e, #292214);
+  border-color: #dabc7b33;
+}
+.play-panel.pick.live {
+  border-color: #73daa6;
+}
+.play-panel.prediction.live {
+  border-color: #ecc36d;
+}
+.play-panel .step {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+.play-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.play-panel p {
+  color: #e8e8d8;
+}
+.mint-icon,
+.aim {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 50%;
+}
+.mint-icon {
+  background: var(--brass);
+  font: 900 17px var(--serif);
+  color: #6e4412;
+  box-shadow:
+    inset 0 0 0 2px #fbd788,
+    inset 0 0 0 3px #ab7134,
+    0 2px #9e6d2f;
+}
+.aim {
+  background: radial-gradient(
+    circle,
+    #ffe2a3 18%,
+    transparent 20% 39%,
+    #ffe2a3 40% 50%,
+    transparent 51% 58%,
+    #ffe2a3 60% 68%,
+    transparent 69%
+  );
+}
+.number-grid button {
+  background: var(--brass);
+  font-weight: 800;
+}
+.pick .number-grid button {
+  background: linear-gradient(#adf1cd, #69d4a0);
+  box-shadow:
+    inset 0 1px #fff6,
+    0 2px #398665;
+  border-color: #95e4bf;
+  color: #103426;
+}
+.number-grid button:disabled:not(.chosen) {
+  opacity: 0.56;
+  box-shadow: none;
+  background: #fff2;
+  color: #fffde5;
+  border: 1px solid #ffffff3d;
+}
+.number-grid button.chosen {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+#result-edge.win,
+#result-edge.loss {
+  border: 2px solid var(--edge);
+  box-shadow: inset 0 0 18px var(--edge);
+  opacity: 0.52;
+}
+.round-banner.scored .round-winner,
+.inline-result .round-winner {
+  color: var(--gold);
+  font: 700 clamp(19px, 4.7vw, 28px) var(--serif);
+  margin: 8px 0;
+}
+.inline-result button {
+  font-size: 15px;
+  padding: 10px 18px;
+}
+.reactions button {
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+}
+[data-contrast="true"] button {
+  border: 2px solid var(--gold);
+}
+[data-contrast="true"] .number-grid button:disabled {
+  opacity: 0.82;
+}
+[data-large="true"] .play-panel p,
+[data-large="true"] .phase-status {
+  font-size: 16px;
+}
+@media (min-width: 950px) {
+  main:has(.home) {
+    max-width: 1030px;
+  }
+  .home {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 26px;
+    align-items: start;
+  }
+  .home > * {
+    margin: 0;
+  }
+  .home-intro {
+    grid-area: 1/1;
+    align-self: center;
+  }
+  .home-room {
+    grid-area: 1/2/3;
+    padding: 24px;
+  }
+  .training {
+    grid-area: 2/1;
+  }
+  .home-history {
+    grid-area: 3/2/5;
+  }
+  .home-rules {
+    grid-column: 1;
+  }
+  #account-panel {
+    max-width: none;
+    margin-bottom: 16px;
+  }
+  .in-game main {
+    max-width: 1300px;
+  }
+  .in-game #app {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+  .in-game #app > section {
+    width: 100%;
+  }
+  .in-game #app > section:only-of-type,
+  .in-game .reactions {
+    grid-column: 1/-1;
+    max-width: 760px;
+    margin: auto;
+  }
+  .in-game .play-panel {
+    min-height: 320px;
+  }
+  .in-game .play-panel h2 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 375px) {
+  .home-room,
+  .training,
+  .home-history {
+    padding: 12px;
+  }
+  .in-game .invitebar {
+    justify-content: center;
+  }
+  .in-game .invitecount {
+    display: none;
+  }
+  .in-game .play-panel h2 {
+    font-size: 16px;
+  }
+  .in-game .play-panel p {
+    font-size: 12px;
+  }
+  .in-game .number-grid:not(.coin-grid) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+}
+/* Inventory and leaderboard */
+#club .mission {
+  display: grid;
+  grid-template-columns: minmax(74px, auto) 1fr 78px;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--line);
+}
+#club .mission span:last-child {
+  text-align: right;
+  color: var(--gold);
+}
+#club .mission progress,
+.xp progress {
+  max-width: none;
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  border: 0;
+  background: #051e19;
+  border-radius: 6px;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: #051e19;
+}
+progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #4fb18c, #b3eabe);
+  border-radius: 8px;
+}
+.xp progress {
+  display: block;
+  margin: 10px 0 18px;
+}
+.catalog,
+.daily {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 8px;
+}
+#club button.sample,
+#account-ranking .catalog button,
+#account-ranking .daily button {
+  background: linear-gradient(155deg, #20483b, #0d322a);
+  color: #ffe0a2;
+  margin: 0;
+  padding: 12px 6px;
+  border: 1px solid #e8c68066;
+  font-size: 13px;
+  box-shadow: inset 0 1px #fff1;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#club button.sample:disabled,
+#account-ranking .catalog button:disabled,
+#account-ranking .daily button:disabled {
+  opacity: 1;
+  color: #b9ccc4;
+  background: #091f1a;
+  border-color: var(--line);
+  cursor: default;
+}
+#club button.sample:before,
+#account-ranking .catalog button:before {
+  content: "";
+  display: block;
+  margin: 0 auto 10px;
+  width: 62px;
+  height: 40px;
+  background: radial-gradient(ellipse, #227860, #0d3d34);
+  border: 3px double var(--rim, #f3d392);
+  border-radius: 38% / 50%;
+  box-shadow:
+    0 3px 0 #74491f,
+    0 6px 6px #0005,
+    inset 0 0 8px #0006;
+}
+#account-ranking .catalog [data-item="night"]:before {
+  background: radial-gradient(ellipse, #8257bc, #351757);
+}
+#account-ranking
+  .catalog
+  button:is([data-item="tan"], [data-item="ice"], [data-item="fox"]):before {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent center left / 1300% 100% no-repeat;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 3px 3px #0006);
+}
+#account-ranking .catalog button[data-item="tan"]:before {
+  background-image: url(/hand3.webp);
+}
+#account-ranking .catalog button[data-item="ice"]:before {
+  background-image: url(/coin3.webp);
+}
+#account-ranking .catalog button[data-item="fox"]:before {
+  content: "🦊";
+  font-size: 33px;
+}
+#account-ranking .leaders,
+#account-ranking details ol {
+  counter-reset: place;
+  list-style: none;
+  padding: 0;
+}
+#account-ranking :is(.leaders, details ol) li {
+  counter-increment: place;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+#account-ranking :is(.leaders, details ol) li:before {
+  content: counter(place);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #092720;
+  color: #badaca;
+  font-weight: 800;
+}
+#account-ranking :is(.leaders, details ol) li:nth-child(-n + 3):before {
+  color: #2c2313;
+  background: var(--brass);
+}
+#account-ranking :is(.leaders, details ol) li:nth-child(2):before {
+  background: linear-gradient(#fff, #8fa9ad);
+}
+#account-ranking :is(.leaders, details ol) li:nth-child(3):before {
+  background: linear-gradient(#ffc996, #b47549);
+}
+#account-ranking .gold {
+  background: #ebc07112;
+}
+#account-ranking .catalog + p:empty {
+  margin: 0;
+}
+#account-ranking .daily {
+  margin-top: 10px;
+}
+.monogram {
+  font: 700 20px/38px var(--serif);
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(145deg, #2c7059, #103c32);
+  border: 1px solid #e1bb70;
+  color: #f9dd9d;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #0004;
+}
+.table:not(.playing) .player {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+.table:not(.playing) .player > span:empty {
+  display: none;
+}
+.mode-line {
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+}
+body:not(.in-game) .round-banner {
+  margin: 10px 0;
+  padding: 12px;
+}
+body:not(.in-game) .game-controls > button {
+  width: 100%;
+  margin: 0;
+}
+body:not(.in-game) .game-controls h2 {
+  margin-bottom: 6px;
+  font: 700 23px var(--serif);
+}
+body:not(.in-game) .game-controls p {
+  margin-top: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+body:not(.in-game) .game-controls .bot-options button {
+  font-size: 13px;
+  padding: 10px 6px;
+  margin: 0;
+}
+#account-panel summary::-webkit-details-marker {
+  display: none;
+}
+@media (min-width: 950px) {
+  .home-history {
+    align-self: stretch;
+  }
+  .home-rules {
+    align-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}

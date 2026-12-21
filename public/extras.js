@@ -26,12 +26,12 @@ async function club(request, root, cmd = "read", item = "") {
   const actions = [];
   function button(cmd, id, label, disabled = false) {
     const i = actions.push([cmd, id]) - 1;
-    return `<button data-index="${i}" ${disabled ? "disabled" : ""}>${esc(label)}</button>`;
+    return `<button data-item="${id}" data-index="${i}" ${disabled ? "disabled" : ""}>${esc(label)}</button>`;
   }
   root.innerHTML = `<h3>🏆 ${league(w.xp)} · ${w.xp} XP · ${w.balance} 🪙</h3>
  <p>${w.badges.map((b) => "🏅 " + esc(b)).join(" · ")}</p>
  <b>Missões diárias · UTC</b>
- <div>${[
+ <div class="daily">${[
    ["login", "Visita", 1, 1, 5],
    ["play", "Jogar", w.played, 1, 10],
    ["win", "Ganhar", w.wins, 1, 15],
@@ -52,12 +52,12 @@ async function club(request, root, cmd = "read", item = "") {
      );
    })
    .join("")}</div>
- <h3>Loja da conta</h3>
+ <h3>Loja da conta</h3><div class="catalog">
  ${[
    ["night", "Mesa violeta", 30],
    ["ice", "Moeda de gelo", 20],
    ["tan", "Mão cobre", 15],
-   ["fox", "Avatar 🦊", 10],
+   ["fox", "Avatar", 10],
  ]
    .map(([id, name, cost]) => {
      const owned = w.owned.includes(id);
@@ -66,12 +66,12 @@ async function club(request, root, cmd = "read", item = "") {
        id,
        name +
          " · " +
-         (owned ? (w.worn.includes(id) ? "Retirar" : "Usar") : cost + " 🪙"),
+         (owned ? (w.worn.includes(id) ? "Retirar" : "Usar") : cost + " 🪙"),
        !owned && w.balance < cost,
      );
    })
    .join("")}
- <p role="status"></p>`;
+ </div><p role="status"></p>`;
   root.onclick = async (e) => {
     const action = actions[e.target.dataset.index];
     if (!action || root.inFlight) return;
