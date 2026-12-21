@@ -69,7 +69,7 @@ function special(r, w) {
   if (r.mode === "teams") {
     const team = r.players.filter((p) => p.team === w.team);
     team.forEach((p) => p.score++);
-    if (w.score === r.target) {
+    if (r.target !== 0 && w.score === r.target) {
       award(r, w);
       r.champions = team.map((p) => p.id);
       r.winner = "Equipa " + w.team;

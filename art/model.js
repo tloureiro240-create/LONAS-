@@ -26,8 +26,30 @@ function group(parent, x, y, z) {
   return g;
 }
 function hand(root, k, skin) {
-  root.position.y = -1.05 + k * 0.55;
-  root.rotation.set(-0.25, 0.25, -0.22);
+  root.position.y = -1.12 + k * 0.55;
+  root.rotation.set(-0.17, 0.18, -0.17);
+  // Broaden the palm at the base of the fingers and taper it into the wrist.
+  mesh(root, ball, skin, 0, -1.47, -0.09, 1.14, 0.91, 0.53);
+  mesh(root, ball, skin, 0, 0.68, 0, 1.78, 1.05, 0.6);
+  const crease = skin.clone();
+  crease.color.multiplyScalar(0.52);
+  for (const arc of [
+    [
+      [-1.42, 0.51, 0.46],
+      [-0.44, 0.32, 0.686],
+      [0.4, 0.51, 0.638],
+      [1.33, 0.68, 0.44],
+    ],
+    [
+      [-1.34, 0.19, 0.52],
+      [-0.61, -0.18, 0.651],
+      [-0.39, -0.61, 0.64],
+      [-0.5, -1.32, 0.48],
+    ],
+  ]) {
+    const path = new T.CatmullRomCurve3(arc.map((v) => new T.Vector3(...v)));
+    mesh(root, new T.TubeGeometry(path, 24, 0.024, 6, false), crease, 0, 0, 0);
+  }
   mesh(root, ball, skin, 0, 0, 0, 1.83, 1.85, 0.68);
   mesh(root, ball, skin, -0.94, -0.3, 0.28, 0.85, 1.24, 0.5);
   for (let i = 0; i < 5; i++) {
@@ -35,16 +57,40 @@ function hand(root, k, skin) {
     let joint = group(
       root,
       thumb ? -1.35 : (i - 1.5) * 0.8,
-      thumb ? -0.35 : 1.04,
+      thumb ? -0.35 : [1.06, 1.17, 1.08, 0.87][i],
       thumb ? 0.5 : 0,
     );
-    joint.rotation.z = thumb ? 1.05 - k * 1.7 : (1.5 - i) * 0.095;
+    joint.rotation.z = thumb ? 1.05 - k * 1.7 : (1.5 - i) * 0.12;
     const w = [0.44, 0.45, 0.43, 0.38, 0.52][i];
     for (let j = 0; j < (thumb ? 2 : 3); j++) {
       const h = [1.29, 1.45, 1.33, 1.04, 1.35][i] * [1, 0.74, 0.62][j];
       joint.rotation.x =
         (thumb ? [0.66, -0.48] : [1.34, 1.68, 1.12])[j] * k + 0.04;
-      mesh(joint, ball, skin, 0, h / 2, 0, w, h / 2 + 0.24, w * 0.93);
+      const radius = w * (1 - 0.067 * j);
+      const length = h - (j === (thumb ? 1 : 2) ? 0.16 : 0);
+      mesh(
+        joint,
+        new T.CapsuleGeometry(radius, length, 8, 24),
+        skin,
+        0,
+        length / 2,
+        0,
+        1,
+        1,
+        0.91,
+      );
+      if (j > 0)
+        mesh(
+          joint,
+          ball,
+          crease,
+          0,
+          0.035,
+          0.9 * radius,
+          radius * 0.58,
+          0.026,
+          0.014,
+        );
       joint = group(joint, 0, h, 0);
     }
   }
