@@ -20,3 +20,6 @@
 [data-table=blue] .in-game .table.playing{background-color:#183c58}
 [data-table=red] .in-game .table.playing{background-color:#542633}
 [data-table=night] .in-game .table.playing{background-color:#322355}
+.reactions{text-align:center}
+.reactions button{background:#10291f;font-size:20px;padding:8px}
+body.in-game #error:not(:empty){position:fixed;bottom:5px;left:5%;width:90%;background:#17291f;padding:10px;z-index:40}

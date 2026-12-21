@@ -148,21 +148,21 @@ function jackpotSound(){try{if(!soundContext||soundContext.state!=='running')ret
 async function resultSound(win){try{if(!soundContext||volume===0)return;if(soundContext.state!=='running')await soundContext.resume();if(win){jackpotSound();return;}const ac=soundContext,t=ac.currentTime;const notes=[[440,0,.32],[349.23,.29,.35],[261.63,.60,.44],[174.61,.98,.85],[207.65,.98,.85]];for(const [hz,delay,duration] of notes){const at=t+delay;for(const [ratio,volume,type] of [[1,.14,'triangle'],[2,.025,'sine']]){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=hz*ratio;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(Math.max(.0001,volume*Number(prefs.volume??100)/100),at+.035);g.gain.exponentialRampToValueAtTime(.0001,at+duration);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+duration+.02)}}}catch{}}
 function winnerId(next){return next.roundWinner|| (next.phase==='end'?next.players.find(p=>p.name===next.winner)?.id:next.phase==='result'?next.players.find(p=>next.result===p.name+' acertou!')?.id:null)}
 function celebrate(){if(prefs.motion)return;document.querySelector('.celebration-layer')?.remove();const canvas=document.createElement('canvas');canvas.className='celebration-layer';canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147483647';document.body.append(canvas);const w=window.innerWidth,h=window.innerHeight,d=Math.min(devicePixelRatio||1,2);canvas.width=w*d;canvas.height=h*d;const ctx=canvas.getContext('2d');ctx.scale(d,d);const colors=['#ffe19a','#35e88a','#ff5e8a','#62baff','#fff','#ff8b38'];const particles=Array.from({length:85},(_,i)=>({birth:i*18+Math.random()*100,x:Math.random()*w,y:-15-Math.random()*70,vx:(Math.random()-.5)*100,vy:h*(.65+Math.random()*.45),size:5+Math.random()*7,spin:(Math.random()-.5)*9,angle:Math.random()*6.28,color:colors[i%6],phase:Math.random()*6.28}));let start=null,lastClink=-100;function frame(now){if(!canvas.isConnected)return;if(start===null)start=now;const elapsed=now-start;ctx.clearRect(0,0,w,h);let alive=false;for(const p of particles){const t=(elapsed-p.birth)/1000;if(t<0){alive=true;continue}const y=p.y+p.vy*t+12*t*t;if(y>h+30)continue;alive=true;const x=p.x+p.vx*t+25*Math.sin(t*2+p.phase);ctx.save();ctx.translate(x,y);ctx.rotate(p.angle+p.spin*t);ctx.scale(Math.cos(t*4+p.phase),1);const radius=p.size*1.3;const gold=ctx.createLinearGradient(-radius,-radius,radius,radius);gold.addColorStop(0,'#fff0a0');gold.addColorStop(.5,'#e5ad32');gold.addColorStop(1,'#a86b12');ctx.fillStyle=gold;ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffdf79';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(0,0,radius*.76,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#88530e';ctx.font='bold '+radius+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('L',0,1);ctx.restore()}if(alive&&elapsed<3300)requestAnimationFrame(frame);else canvas.remove()}requestAnimationFrame(frame)}
-function effects(old,next){const id=next.code+':'+next.match+':'+next.round+':'+next.phase+':'+next.turn;if(id===lastEffect)return;lastEffect=id;if(['result','end'].includes(next.phase)&&next.total>0){cue(1320,.06);setTimeout(()=>cue(1960,.09),75)}const w=winnerId(next);if(next.phase==='end'){const k=next.code+':'+next.match;if(!history.some(h=>h.id===k)){history.unshift({id:k,win:w===next.me,name:next.winner,date:new Date().toLocaleDateString('pt-PT')});history=history.slice(0,1000);localStorage.setItem('lonasHistory',JSON.stringify(history))}}if(old?.turn!==next.turn&&next.turn===next.me&&next.phase==='guess')vibrate([70,50,70]);if(['result','end'].includes(next.phase)&&w&&(w===next.me||!old?.players.find(p=>p.id===next.me)?.out))resultSound(w===next.me);if(['result','end'].includes(next.phase)&&w===next.me){celebrate();if(next.phase==='end'){const t=document.createElement('div');t.className='victory-trophy';t.textContent='🏆 VITÓRIA!';document.body.append(t);setTimeout(()=>t.remove(),2800)}vibrate([100,60,150])}else if(next.phase==='result'||next.phase==='lonas'||next.turn===next.me)vibrate(60)}
+function effects(old,next){const id=next.code+':'+next.match+':'+next.round+':'+next.phase+':'+next.turn;if(id===lastEffect)return;lastEffect=id;if(['result','end'].includes(next.phase)&&next.total>0){cue(1320,.06);setTimeout(()=>cue(1960,.09),75)}const w=winnerId(next);if(next.phase==='end'&&!next.watching){const k=next.code+':'+next.match;if(!history.some(h=>h.id===k)){history.unshift({id:k,win:w===next.me||next.champions?.includes(next.me),name:next.winner,date:new Date().toLocaleDateString('pt-PT')});history=history.slice(0,1000);localStorage.setItem('lonasHistory',JSON.stringify(history))}}if(old?.turn!==next.turn&&next.turn===next.me&&next.phase==='guess')vibrate([70,50,70]);if(['result','end'].includes(next.phase)&&w&&(w===next.me||!old?.players.find(p=>p.id===next.me)?.out))resultSound(w===next.me);if(['result','end'].includes(next.phase)&&w===next.me){celebrate();if(next.phase==='end'){const t=document.createElement('div');t.className='victory-trophy';t.textContent='🏆 VITÓRIA!';document.body.append(t);setTimeout(()=>t.remove(),2800)}vibrate([100,60,150])}else if(next.phase==='result'||next.phase==='lonas'||next.turn===next.me)vibrate(60)}
 const app=document.querySelector('#app'),err=document.querySelector('#error');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 async function act(action,value){
-if(busy){if(action!=='state')setTimeout(()=>act(action,value),150);return;}
+if(busy){const expected=s;if(action!=='state')setTimeout(()=>{if(s===expected)act(action,value)},150);return;}
 busy=true;
 if(action!=='state')cue(action==='coins'?330:action==='guess'?660:480);
 try{
-const a={action,value,key,code};if(action==='create'||action==='join'){try{a.accessToken=JSON.parse(localStorage.getItem('lonasAccount')||'null')?.access_token}catch{}}
-if(action==='create'||action==='join'){
+const a={action,value,key,code,match:s?.match,round:s?.round};if(['create','join','quick','watch'].includes(action)){try{a.accessToken=JSON.parse(localStorage.getItem('lonasAccount')||'null')?.access_token}catch{}}
+if(['create','join','quick','watch'].includes(action)){
 a.name=(document.querySelector('#name')?.value||'').trim();if(a.name){draftName=a.name;localStorage.setItem('lonasName',a.name)}
 a.code=(document.querySelector('#code')?.value||'').trim().toUpperCase()
 }
-const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(a)});
+const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(9000),body:JSON.stringify(a)});
 const d=await res.json();
 if(d.error)throw Error(d.error);
 if(d.key){
@@ -181,7 +181,7 @@ if(document.querySelector('#msg'))document.querySelector('#msg').value=chat
 }
 err.textContent=''
 }catch(e){
-err.textContent=e instanceof TypeError?'Ligação interrompida. A tentar reconectar…':e.message;
+err.textContent=e instanceof TypeError||e.name==='TimeoutError'?'Ligação interrompida. A tentar reconectar…':e.message;
 if(action==='state'&&e.message==='Sessão inválida'){
 key=null;
 clearSession();
@@ -208,7 +208,7 @@ const themes=['base','blue','ruby','violet']
 const prices=[0,10,20,30]
 const words=()=>languages[prefs.clubLang]||languages.pt
 function modeLabels(){
-  return Object.fromEntries(['classic','blitz','marathon','cup','custom'].map((k,i)=>[k,words()[i]]))
+  return {teams:'Equipas 2 × 2',survival:'Sobrevivência',knockout:'Eliminatórias',...Object.fromEntries(['classic','blitz','marathon','cup','custom'].map((k,i)=>[k,words()[i]]))}
 }
 function wallet(){
   const wins=history.filter(h=>h.win).length
@@ -256,27 +256,35 @@ app.innerHTML=`<div class="home"><div class="version-mark">LONAS 2.7 · NOVOS MO
 <h2>${tab==='create'?'Cria a tua sala':'Encontra a sala de um amigo'}</h2>
 <input id="name" autocomplete="nickname" oninput="draftName=this.value;localStorage.setItem('lonasName',this.value)" placeholder="O teu nome" maxlength="24" value="${esc(draftName)}">
 ${tab==='create'?'<p class="muted">O código será gerado automaticamente.</p><button class="big" onclick="act(\'create\')">Criar sala</button>':`<input id="code" placeholder="Código de 6 números" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" oninput="this.value=this.value.replace(/[^0-9]/g,&quot;&quot;)" value="${esc(draftCode)}"><button class="big" onclick="act('join')">Entrar na sala</button>`}
-</section><section class="training"><h2>🤖 Treino rápido</h2><p>Joga imediatamente contra um bot.</p><div class="bot-options"><button onclick="training('easy')">Fácil</button><button onclick="training('normal')">Normal</button><button onclick="training('hard')">Difícil</button></div></section><section><details id="club"></details></section><section class="home-history"><h2>As tuas estatísticas</h2><div class="achievements"><b>Conquistas</b><p>${history.length?'🏅':'🔒'} Primeira partida · ${history.some(h=>h.win)?'🏆':'🔒'} Primeira vitória · ${history.filter(h=>h.win).length>=5?'⭐':'🔒'} 5 vitórias</p><p>Taxa de vitórias: ${history.length?Math.round(history.filter(h=>h.win).length/history.length*100):0}%</p></div><div class="xp"><b>Nível ${1+Math.floor((history.reduce((a,h)=>a+(h.win?30:10),0))/100)}</b> · ${history.reduce((a,h)=>a+(h.win?30:10),0)} XP<progress max="100" value="${history.reduce((a,h)=>a+(h.win?30:10),0)%100}"></progress></div><div class="home-stats"><div><strong>${history.filter(h=>h.win).length}</strong>Vitórias</div><div><strong>${history.filter(h=>!h.win).length}</strong>Derrotas</div><div><strong>${history.length}</strong>Partidas</div></div><details><summary>Histórico de partidas</summary>${history.length?history.slice(0,8).map(h=>`<p>${h.win?'🏆 Vitória':'Derrota'} · ${esc(h.name)} · ${esc(h.date)}</p>`).join(''):'<p class="muted">Ainda não jogaste nenhuma partida.</p>'}</details></section><details class="home-rules"><summary>♧ &nbsp; Como jogar?</summary><p>Escolhe as moedas que vais esconder e tenta adivinhar o total de todos os jogadores. Quem acerta fica a salvo. Os últimos dois disputam um duelo à melhor de cinco: ganha quem conseguir três vitórias.</p></details></div>`;
+<button onclick="act('quick')">⚡ Encontrar adversário</button>${tab==='join'?`<button onclick="act('watch')">👁 Assistir</button>`:''}</section><section class="training"><h2>🤖 Treino rápido</h2><p>Joga imediatamente contra um bot.</p><div class="bot-options"><button onclick="training('easy')">Fácil</button><button onclick="training('normal')">Normal</button><button onclick="training('hard')">Difícil</button></div></section><section><details id="club"></details></section><section class="home-history"><h2>As tuas estatísticas</h2><div class="achievements"><b>Conquistas</b><p>${history.length?'🏅':'🔒'} Primeira partida · ${history.some(h=>h.win)?'🏆':'🔒'} Primeira vitória · ${history.filter(h=>h.win).length>=5?'⭐':'🔒'} 5 vitórias</p><p>Taxa de vitórias: ${history.length?Math.round(history.filter(h=>h.win).length/history.length*100):0}%</p></div><div class="xp"><b>Nível ${1+Math.floor((history.reduce((a,h)=>a+(h.win?30:10),0))/100)}</b> · ${history.reduce((a,h)=>a+(h.win?30:10),0)} XP<progress max="100" value="${history.reduce((a,h)=>a+(h.win?30:10),0)%100}"></progress></div><div class="home-stats"><div><strong>${history.filter(h=>h.win).length}</strong>Vitórias</div><div><strong>${history.filter(h=>!h.win).length}</strong>Derrotas</div><div><strong>${history.length}</strong>Partidas</div></div><details><summary>Histórico de partidas</summary>${history.length?history.slice(0,8).map(h=>`<p>${h.win?'🏆 Vitória':'Derrota'} · ${esc(h.name)} · ${esc(h.date)}</p>`).join(''):'<p class="muted">Ainda não jogaste nenhuma partida.</p>'}</details></section><details class="home-rules"><summary>♧ &nbsp; Como jogar?</summary><p>Escolhe as moedas que vais esconder e tenta adivinhar o total de todos os jogadores. Quem acerta fica a salvo. Os últimos dois disputam um duelo à melhor de cinco: ganha quem conseguir três vitórias.</p></details></div>`;
 showClub()
 return
 }
 
-const me=s.players.find(p=>p.id===s.me),active=s.players.filter(p=>!p.out),final=active.length===2;
+const active=s.players.filter(p=>!p.out)
+const me=s.players.find(p=>p.id===s.me)||{out:true}
+const final=active.length===2&&s.mode!=='survival'
+const seated=s.bracket?active:s.players
+const capacity=s.mode==='knockout'?16:10
 const decisive=final&&active.every(p=>p.score===(s.target??3)-1);const roundWinner=['result','end'].includes(s.phase)?s.players.find(p=>p.id===s.roundWinner):null;
 const playing=s.phase!=='lobby'
-const size=[0,0,29,27,26,25,24,23,22,20,18][s.players.length]
+const size=[0,0,29,27,26,25,24,23,22,20,18][seated.length]||18
 function seat(i){
   if(!playing)return ''
-  if(s.players.length===2)return 'top:50%;left:'+(s.players[i]===me?26:74)+'%'
-  const angle=(i-s.players.indexOf(me))*2*Math.PI/s.players.length
+  if(seated.length===2)return 'top:50%;left:'+(i===Math.max(0,seated.indexOf(me))?26:74)+'%'
+  const angle=(i-Math.max(0,seated.indexOf(me)))*2*Math.PI/seated.length
   const radius=49-size/2
   return 'left:'+(50-radius*Math.sin(angle))+'%;top:'+(50+radius*Math.cos(angle))+'%'
 }
 const resultClass=p=>playing?(p===me?' mine':'')+(s.phase==='guess'&&s.turn===p.id?' current':''):'';
 let controls='';
 
-if(s.phase==='lobby')controls=`<h2>Sala de espera</h2><p>Partilha o código com os teus amigos.</p>${s.host?`<div class="bot-tools"><b>${words()[20]}</b><div class="bot-options">${Object.entries(modeNames).filter(([k])=>k!=='custom').map(([k,v])=>`<button class="${s.mode===k?'chosen':''}" onclick="act('mode','${k}')">${v}</button>`).join('')}</div><b>Tempo por jogada</b><div class="bot-options">${[5,15,30,60,0].map(n=>`<button class="${s.seconds===n?'chosen':''}" onclick="act('settings',${n})">${n?n+' s':'Sem limite'}</button>`).join('')}</div><b>Vitórias para ganhar o duelo</b><div class="bot-options">${[1,2,3,4,5].map(n=>`<button class="${(s.target??3)===n?'chosen':''}" onclick="act('target',${n})">${n}</button>`).join('')}</div><b>🤖 Adicionar bot</b><div class="bot-options">${[['easy','Fácil'],['normal','Normal'],['hard','Difícil']].map(([level,label])=>`<button ${s.players.length>=10?'disabled':''} onclick="act('addbot','${level}')">+ ${label}</button>`).join('')}</div></div>`:''}${s.host?btn('Iniciar partida','start',undefined,s.players.length<2):'A aguardar o anfitrião'}`;
+if(s.phase==='lobby')controls=`<h2>Sala de espera</h2><p>Partilha o código com os teus amigos.</p>${s.host?`<div class="bot-tools"><b>${words()[20]}</b><div class="bot-options">${Object.entries(modeNames).filter(([k])=>k!=='custom').map(([k,v])=>`<button class="${s.mode===k?'chosen':''}" onclick="act('mode','${k}')">${v}</button>`).join('')}</div><b>Tempo por jogada</b><div class="bot-options">${[5,15,30,60,0].map(n=>`<button class="${s.seconds===n?'chosen':''}" onclick="act('settings',${n})">${n?n+' s':'Sem limite'}</button>`).join('')}</div><b>Vitórias para ganhar o duelo</b><div class="bot-options">${[1,2,3,4,5].map(n=>`<button class="${(s.target??3)===n?'chosen':''}" onclick="act('target',${n})">${n}</button>`).join('')}</div><b>🤖 Adicionar bot</b><div class="bot-options">${[['easy','Fácil'],['normal','Normal'],['hard','Difícil']].map(([level,label])=>`<button ${s.players.length>=capacity?'disabled':''} onclick="act('addbot','${level}')">+ ${label}</button>`).join('')}</div></div>`:''}${s.host?btn('Iniciar partida','start',undefined,seated.length<2):'A aguardar o anfitrião'}`;
 
+if(s.queue)controls='<p>À procura de adversário…</p>'
+if(s.mode==='knockout'&&s.phase==='lobby')controls+='<p>8 ou 16 jogadores · Duelos sucessivos até à final. Podes completar com bots.</p>'
+if(s.mode==='teams'&&s.phase==='lobby')controls+='<p>4 jogadores · Lugares 1 e 3 contra 2 e 4.</p>'
+if(s.mode==='survival'&&s.phase==='lobby')controls+='<p>2 vidas por jogador. Cada acerto tira uma vida aos outros.</p>'
 if(['coins','guess'].includes(s.phase)){
 const choose=s.phase==='coins'&&!me.out&&!me.ready,guess=s.phase==='guess'&&!me.out&&s.turn===s.me;
 const coinStatus=me.out?'Modo espectador':me.ready?'✓ Escolheste '+me.coins+' moedas':choose?'A tua escolha é secreta':'Aguarda';
@@ -294,25 +302,27 @@ if(s.phase==='result')controls='';
 if(s.phase==='end')controls='';
 
 app.innerHTML=`<section>
-<div class="invitebar"><span class="invitecode">Código <b>${esc(s.code||code)}</b></span><button onclick="copyCode()" aria-label="Copiar código" title="Copiar código">⧉ Copiar</button><button onclick="shareCode()" aria-label="Partilhar convite" title="Partilhar convite">↗ Partilhar</button><span class="invitecount">Sala ${s.players.length}/10</span>${playing?'<button onclick="settings()" aria-label="Definições">⚙️</button>':''}</div>
+<div class="invitebar"><span class="invitecode">Código <b>${esc(s.code||code)}</b></span><button onclick="copyCode()" aria-label="Copiar código" title="Copiar código">⧉ Copiar</button><button onclick="shareCode()" aria-label="Partilhar convite" title="Partilhar convite">↗ Partilhar</button><span class="invitecount">Sala ${s.players.length}/${capacity}</span>${playing?'<button onclick="settings()" aria-label="Definições">⚙️</button>':''}</div>
 <div class="gold">${modeNames[s.mode]} · ${s.seconds?s.seconds+' s':'∞'} · ${s.target} 🏆</div>
 ${s.podium&&(!playing||s.phase==='end')?`<p>🏆 ${words()[3]} · ${words()[17]}</p><ol>${s.podium.map(p=>`<li>${esc(p.name)} · ${p.wins}/3 ${p.wins===3?'🏆':''}</li>`).join('')}</ol>`:''}
-<div class="round-banner ${decisive&&s.round?'final-banner':''}"><div class="round-label">${s.round?'RONDA '+s.round:'SALA DE ESPERA'}</div>${final&&s.round?`<div class="final-title">${decisive?'🏆 GRANDE FINAL':'DUELO FINAL'}</div><div class="final-sub">MELHOR DE ${2*(s.target??3)-1} · PRIMEIRO A ${s.target??3} VITÓRIAS</div>${roundWinner?`<div class="round-winner" role="status">🏆 ${esc(roundWinner.name)} venceu ${s.phase==='end'?'o jogo':'esta partida'}!</div>`:s.phase==='result'?'<div class="round-winner">Ninguém acertou nesta partida</div>':''}`:''}${['result','end'].includes(s.phase)?`<div class="inline-result">${!final?`<div class="round-winner">${esc(s.phase==='end'?s.winner+' venceu o jogo!':s.result)}</div>`:''}<div class="total-coins">Total: ${s.total} moedas</div>${s.phase==='result'?(s.host?btn('Próxima ronda','next'):'<small>A aguardar próxima ronda</small>'):(s.host?btn(s.podium?(s.podium[0].wins===3?words()[18]:words()[19]):'Desforra imediata','rematch')+btn('Voltar à sala','restart'):'')}</div>`:''}</div>
-<div class="table ${playing?(s.players.length===2?'playing duel':'playing'):''}" style="--seat:${size}%;--size:${size}">
+<div class="round-banner ${decisive&&s.round?'final-banner':''}"><div class="round-label">${s.round?'RONDA '+s.round:'SALA DE ESPERA'}</div>${final&&s.round?`<div class="final-title">${decisive?'🏆 GRANDE FINAL':'DUELO FINAL'}</div><div class="final-sub">MELHOR DE ${2*(s.target??3)-1} · PRIMEIRO A ${s.target??3} VITÓRIAS</div>${roundWinner?`<div class="round-winner" role="status">🏆 ${esc(roundWinner.name)} venceu ${s.phase==='end'?'o jogo':'esta partida'}!</div>`:s.phase==='result'?'<div class="round-winner">Ninguém acertou nesta partida</div>':''}`:''}${['result','end'].includes(s.phase)?`<div class="inline-result">${!final?`<div class="round-winner">${esc(s.phase==='end'?s.winner+' venceu o jogo!':s.result)}</div>`:''}<div class="total-coins">Total: ${s.total} moedas</div>${s.phase==='result'?(s.bracket?'Próximo duelo automático…':s.host?btn('Próxima ronda','next'):'<small>A aguardar próxima ronda</small>'):(s.host?btn(s.podium?(s.podium[0].wins===3?words()[18]:words()[19]):'Desforra imediata','rematch')+btn('Voltar à sala','restart'):'')}</div>`:''}</div>
+${s.bracket?`<details><summary>Eliminatórias · ${s.bracket.length}/${s.players.length-1}</summary>${s.bracket.map(m=>`<p>${esc(m.players.join(' × '))} → ${esc(m.winner)}</p>`).join('')}</details>`:''}
+<div class="table ${playing?(seated.length===2?'playing duel':'playing'):''}" style="--seat:${size}%;--size:${size}">
 ${playing?`<div class="table-mark">LONAS<span>${s.total!=null?'Σ '+s.total:'Ronda '+s.round}</span></div>`:''}
-${s.players.map((p,i)=>`<div style="${seat(i)}" title="${esc(p.name)}" class="player ${p.out?'out':''}${resultClass(p)}">
+${seated.map((p,i)=>`<div style="${seat(i)}" title="${esc(p.name)}" class="player ${p.out?'out':''}${resultClass(p)}">
 <div class="hand-stage ${['result','end','lonas'].includes(s.phase)&&p.coins!==null?'hand-open':p.ready?'hand-closed':''}" aria-label="${['result','end','lonas'].includes(s.phase)&&p.coins!==null?'Mão aberta com '+p.coins+' moedas':p.ready?'Mão fechada':'A aguardar'}">${['result','end','lonas'].includes(s.phase)&&p.coins!==null?`<span class="hand-palm">${handArt(true)}</span><span class="hand-money">${Array.from({length:p.coins},()=>'<i>L</i>').join('')}</span>`:p.out?'✓':p.ready?handArt(false):'◉'}</div>
-<b>${p.bot?'🤖 ':''}${esc(p.name)}${p.id===s.me?' (tu)':''}</b>${p.bot?`<small>${({easy:'Fácil',normal:'Normal',hard:'Difícil'})[p.bot]}</small>${s.host&&s.phase==='lobby'?`<button class="remove-bot" onclick="act('removebot','${p.id}')">Remover</button>`:''}`:''}
+<b>${p.reaction||''}${p.team?'E'+p.team+' ':''}${p.bot?'🤖 ':''}${esc(p.name)}${p.id===s.me?' (tu)':''}</b>${p.bot?`<small>${({easy:'Fácil',normal:'Normal',hard:'Difícil'})[p.bot]}</small>${s.host&&s.phase==='lobby'?`<button class="remove-bot" onclick="act('removebot','${p.id}')">Remover</button>`:''}`:''}
 <div class="gold">${['result','end','lonas'].includes(s.phase)&&p.coins!==null?p.coins+' moedas':p.out?'A salvo':p.ready?'Pronto':'A escolher'}</div>
-<span>${p.guess!==null?(playing?'🎯 ':'Palpite: ')+p.guess:''}${final&&!p.out?' · '+p.score+'/'+(s.target??3):''}</span>
+<span>${p.lives!=null?'♥'+p.lives+' ':''}${p.guess!==null?(playing?'🎯 ':'Palpite: ')+p.guess:''}${(final||p.team)&&!p.out?' · '+p.score+'/'+(s.target??3):''}</span>
 </div>`).join('')}</div>
 </section>
-${controls?`<section class="game-controls">${me.out&&s.phase!=='end'?'<div class="spectator">👁 Modo espectador · Estás a salvo! Acompanha os jogadores restantes.</div>':''}${controls}</section>`:''}
+${controls?`<section class="game-controls">${me.out&&s.phase!=='end'?'<div class="spectator">👁 Modo espectador</div>':''}${controls}</section>`:''}
 
+${playing&&!s.watching?`<div class="reactions">${['👏','😂','🔥','🤝','😮'].map(icon=>`<button onclick="act('reaction','${icon}')">${icon}</button>`).join('')}</div>`:''}
 <button onclick="clearSession();location.reload()">Sair neste dispositivo</button>`
 if(playing){
   const table=app.querySelector('.playing')
-  const fit=()=>table.style.setProperty('--scale',Math.min(1,table.clientHeight*(s.players.length===2?0.66:size/100)/175))
+  const fit=()=>table.style.setProperty('--scale',Math.min(1,table.clientHeight*(seated.length===2?0.66:size/100)/175))
   fit()
   window.onresize=fit
 }else window.onresize=null

@@ -1,8 +1,10 @@
-const { configure, podium, award } = require("./modes");
+const { configure, podium, award, setup, special, pair } = require("./modes");
 const http = require("http"),
   crypto = require("crypto"),
   fs = require("fs");
 const rooms = new Map();
+const {heartbeat,cleanup}=require('./presence')
+setInterval(()=>cleanup(rooms),60000).unref()
 const token = () => crypto.randomBytes(24).toString("hex");
 const sb = "https://krgbotzbpswavwalatrg.supabase.co",
   pub = "sb_publishable_SxzLjo0-UE82B-jZA0BDnA_h0Z1ALPt";
@@ -25,7 +27,7 @@ async function saveMatch(r) {
   const mid = r.match,
     participants = r.players
       .filter((p) => p.userId)
-      .map((p) => ({ user_id: p.userId, won: p.id === r.roundWinner }));
+      .map((p) => ({ user_id: p.userId, won: p.id === r.roundWinner || !!r.champions?.includes(p.id) }));
   if (!participants.length) return;
   r.savingMatch = mid;
   try {
@@ -46,6 +48,8 @@ async function saveMatch(r) {
   }
 }
 function next(r) {
+  if(r.bracket?.advance){pair(r);r.bracket.advance=false}
+  r.autoNext=null
   r.deadline =
     r.seconds === 0 ? Infinity : Date.now() + (r.seconds || 15) * 1000;
   r.round++;
@@ -63,7 +67,8 @@ function next(r) {
 function finish(r, w) {
   r.roundWinner = w?.id || null;
   if (w) {
-    if (r.order.length === 2) {
+    if(special(r,w)){if(r.phase==="end")return}
+    else if (r.order.length === 2) {
       w.score++;
       if (w.score === (r.target ?? 3)) {
         award(r, w);
@@ -73,7 +78,7 @@ function finish(r, w) {
       w.out = true;
     }
   }
-  r.phase = "result";
+  r.phase = "result";if(r.bracket)r.autoNext=Date.now()+3200;
   r.result = w ? `${w.name} acertou!` : "Ninguém acertou";
 }
 function reveal(r) {
@@ -147,7 +152,7 @@ function scheduleBots(r) {
           r.seconds === 0 ? Infinity : Date.now() + (r.seconds ?? 15) * 1000;
         if (r.turn === r.order.length) reveal(r);
       } else if (phase === "lonas") {
-        if (r.order.length === 2) finish(r, p);
+        if (r.order.length === 2||["teams","survival"].includes(r.mode)) finish(r, p);
         else {
           award(r, p);
         }
@@ -162,6 +167,8 @@ function scheduleBots(r) {
 }
 function view(r, p) {
   return {
+    watching:!!p.watching, champions:r.champions, queue:r.queue,
+    bracket:r.bracket?.results,
     mode: r.mode || "classic",
     podium: podium(r),
     target: r.target ?? 3,
@@ -180,7 +187,8 @@ function view(r, p) {
     match: r.match,
     players: r.players.map((q) => ({
       id: q.id,
-      name: q.name,
+      name: q.name,team:q.team,lives:q.lives,
+      reaction:q.reactionUntil>Date.now()?q.reaction:null,
       bot: q.bot || null,
       avatar: q.avatar,
       out: q.out,
@@ -256,25 +264,35 @@ const server = http.createServer(async (req, res) => {
     const name = String(a.name || "")
       .trim()
       .slice(0, 24);
-    if (a.action === "create" || a.action === "join") {
+    if(a.action==='watch'){
+      r=rooms.get(String(a.code))
+      if(!r||r.queue||r.watchers.size>=40)throw Error('Sala indisponível')
+      p={watching:true,key:token(),id:crypto.randomUUID(),seen:Date.now()}
+      r.watchers.set(p.key,p)
+      return res.end(JSON.stringify({key:p.key,state:view(r,p)}))
+    }
+    if (['create','join','quick'].includes(a.action)) {
       if (!name) throw Error("Escreve o teu nome");
       const userId = await accountId(a.accessToken);
-      if (a.action === "create") {
+      const quick=a.action==='quick'
+      if(quick)r=[...rooms.values()].find(x=>x.queue&&x.phase==='lobby'&&x.players.length===1&&Date.now()-x.players[0].seen<8000&&(!userId||x.players[0].userId!==userId))
+      if (a.action === "create"||quick&&!r) {
+        if(rooms.size>=2000)throw Error('Servidor cheio')
         let code;
         do {
           code = String(crypto.randomInt(100000, 1000000));
         } while (rooms.has(code));
         r = {
           code,
-          players: [],
+          players: [],watchers:new Map(),queue:quick,seen:Date.now(),
           phase: "lobby",
           round: 0,
           match: crypto.randomUUID(),
           chat: [],
         };
         rooms.set(code, r);
-      } else r = rooms.get(String(a.code).toUpperCase());
-      if (!r || r.phase !== "lobby" || r.players.length >= 10)
+      } else if(!quick)r = rooms.get(String(a.code).toUpperCase());
+      if (!r || r.queue!==quick || r.phase !== "lobby" || r.players.length >= (r.mode==="knockout"?16:10))
         throw Error("Sala indisponível");
       if (userId && r.players.some((q) => q.userId === userId))
         throw Error("Conta já está nesta sala");
@@ -294,17 +312,19 @@ const server = http.createServer(async (req, res) => {
         coins: null,
         guess: null,
       };
-      r.players.push(p);
+      r.players.push(p); heartbeat(r,p)
+      if(quick&&r.players.length===2){r.queue=false;next(r)}
       if (!r.host) r.host = p.id;
       return res.end(JSON.stringify({ key: p.key, state: view(r, p) }));
     }
     r = rooms.get(a.code);
-    p = r?.players.find((q) => q.key === a.key);
+    p = r?.players.find((q) => q.key === a.key)||r?.watchers.get(a.key);
     if (!p) throw Error("Sessão inválida");
-    if (r.phase === "end") await saveMatch(r);
+    if((p.watching||r.queue)&&a.action!=='state')throw Error('Apenas observação')
+    heartbeat(r,p)
+    if(a.action!=='state'&&a.match&&(a.match!==r.match||a.round!==r.round))throw Error('Ronda terminada')
+    if(r.autoNext&&Date.now()>=r.autoNext)next(r)
     const n = a.value;
-    switch (a.action) {
-      case "state":
         if (Date.now() >= r.deadline) {
           if (r.phase === "coins") {
             for (const q of r.order)
@@ -326,10 +346,17 @@ const server = http.createServer(async (req, res) => {
             if (r.turn === r.order.length) reveal(r);
           }
         }
+    switch (a.action) {
+      case 'reaction':
+        if(!['👏','😂','🔥','🤝','😮'].includes(n)||p.reactionUntil>Date.now())throw Error('Aguarda um momento')
+        p.reaction=n;p.reactionUntil=Date.now()+2500
+        break
+      case 'state':
         break;
       case "mode":
         if (p.id !== r.host || r.phase !== "lobby")
           throw Error("Definição inválida");
+        if(n!=='knockout'&&r.players.length>10)throw Error('Máximo de 10 neste modo')
         configure(r, n);
         break;
       case "target":
@@ -339,7 +366,8 @@ const server = http.createServer(async (req, res) => {
           ![1, 2, 3, 4, 5].includes(n)
         )
           throw Error("Definição inválida");
-        if (r.mode !== "cup") r.mode = "custom";
+        if (!["cup","teams","survival","knockout"].includes(r.mode)) r.mode = "custom";
+        if(['survival','knockout'].includes(r.mode))throw Error('Objetivo fixo')
         r.target = n;
         break;
       case "rematch":
@@ -351,12 +379,12 @@ const server = http.createServer(async (req, res) => {
         r.winner = null;
         r.result = null;
         for (const q of r.players) {
-          q.out = false;
+          q.out = false;q.lives=null;q.team=null;
           q.score = 0;
           q.coins = null;
           q.guess = null;
         }
-        next(r);
+        setup(r);next(r);
         break;
       case "settings":
         if (
@@ -365,14 +393,14 @@ const server = http.createServer(async (req, res) => {
           ![0, 5, 15, 30, 60].includes(n)
         )
           throw Error("Definição inválida");
-        if (r.mode !== "cup") r.mode = "custom";
+        if (!["cup","teams","survival","knockout"].includes(r.mode)) r.mode = "custom";
         r.seconds = n;
         break;
       case "addbot": {
         if (
           p.id !== r.host ||
           r.phase !== "lobby" ||
-          r.players.length >= 10 ||
+          r.players.length >= (r.mode==="knockout"?16:10) ||
           !["easy", "normal", "hard"].includes(n)
         )
           throw Error("Não é possível adicionar bot");
@@ -402,7 +430,7 @@ const server = http.createServer(async (req, res) => {
       case "start":
         if (p.id !== r.host || r.phase !== "lobby" || r.players.length < 2)
           throw Error("Não é possível iniciar");
-        next(r);
+        setup(r);next(r);
         break;
       case "coins":
         if (
@@ -439,7 +467,7 @@ const server = http.createServer(async (req, res) => {
         break;
       case "lonas":
         if (r.phase !== "lonas" || p.out) throw Error("LONAS indisponível");
-        if (r.order.length === 2) {
+        if (r.order.length === 2||["teams","survival"].includes(r.mode)) {
           finish(r, p);
         } else {
           award(r, p);
@@ -468,9 +496,9 @@ const server = http.createServer(async (req, res) => {
         r.roundWinner = null;
         r.winner = null;
         r.result = null;
-        r.phase = "lobby";
+        r.phase = "lobby";r.bracket=null;r.champions=[];
         for (const q of r.players) {
-          q.out = false;
+          q.out = false;q.lives=null;q.team=null;
           q.score = 0;
           q.coins = null;
           q.guess = null;
